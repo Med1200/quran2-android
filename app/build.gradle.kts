@@ -54,19 +54,26 @@ android {
 
   buildFeatures.buildConfig = true
 
+  val hasReleaseSigning = project.hasProperty("STORE_FILE") &&
+    project.hasProperty("STORE_PASSWORD") &&
+    project.hasProperty("KEY_ALIAS") &&
+    project.hasProperty("KEY_PASSWORD")
+
   signingConfigs {
-    create("release") {
-      storeFile = file((project.property("STORE_FILE") as String))
-      storePassword = project.property("STORE_PASSWORD") as String
-      keyAlias = project.property("KEY_ALIAS") as String
-      keyPassword = project.property("KEY_PASSWORD") as String
+    if (hasReleaseSigning) {
+      create("release") {
+        storeFile = file((project.property("STORE_FILE") as String))
+        storePassword = project.property("STORE_PASSWORD") as String
+        keyAlias = project.property("KEY_ALIAS") as String
+        keyPassword = project.property("KEY_PASSWORD") as String
+      }
     }
   }
 
   flavorDimensions += listOf("pageType")
   productFlavors {
     create("madani") {
-      applicationId = "com.quran.labs.androidquran"
+      applicationId = "com.quran2"
     }
   }
 
@@ -75,7 +82,9 @@ android {
       isMinifyEnabled = true
       isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard.cfg")
-      signingConfig = signingConfigs.getByName("release")
+      if (hasReleaseSigning) {
+        signingConfig = signingConfigs.getByName("release")
+      }
       versionNameSuffix = "-beta"
       matchingFallbacks += listOf("debug", "release")
     }
@@ -90,7 +99,9 @@ android {
       isMinifyEnabled = true
       isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard.cfg")
-      signingConfig = signingConfigs.getByName("release")
+      if (hasReleaseSigning) {
+        signingConfig = signingConfigs.getByName("release")
+      }
     }
   }
 
@@ -123,12 +134,8 @@ androidComponents {
     )
 
     if (variant.applicationId.get().endsWith("debug")) {
-      val name = variant.flavorName ?: variant.name
-      variant.manifestPlaceholders.put("app_debug_label",
-        "Quran ${name.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString() }}")
-      (variant as? HasUnitTest)?.unitTest?.manifestPlaceholders?.put("app_debug_label",
-          "Quran ${name.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString() }}"
-      )
+      variant.manifestPlaceholders.put("app_debug_label", "quran")
+      (variant as? HasUnitTest)?.unitTest?.manifestPlaceholders?.put("app_debug_label", "quran")
     }
   }
 }
