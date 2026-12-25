@@ -19,9 +19,5 @@
         android:id="@+id/content"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_marginStart="12dp"
-        android:layout_marginEnd="12dp"
-        android:layout_marginBottom="12dp"
-        android:background="@drawable/bg_outlined_field"
-        android:padding="4dp" />
+        android:background="@android:color/transparent" />
 </LinearLayout>
