@@ -81,7 +81,7 @@ class QuranLineByLineWrapperView(
             pageInfo = pageInfo.value,
             pageContentType = pageProvider.getPageContentType(),
             dualScreenMode = dualScreenMode,
-            suraHeaderBitmap = imageBitmapUtil.alpha8Image(
+            suraHeaderBitmap = imageBitmapUtil.colorImage(
               context.applicationContext,
               R.drawable.chapter_hdr
             ),

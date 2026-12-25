@@ -56,16 +56,16 @@ fun QuranPageWrapper(
     if (isNightMode) {
       listOf(
         Color(0xE5, 0xE7, 0xEB),
-        Color(0xD1, 0xD5, 0xDB),
-        Color(0x1A, 0x1D, 0x21),
+        Color(0x5E, 0xE5, 0xA3),
+        Color(0x15, 0x2B, 0x21),
         Color(0xF3, 0xF4, 0xF6)
       )
     } else {
       listOf(
         Color(0x14, 0x18, 0x1F),
-        Color(0x1F, 0x23, 0x28),
-        Color(0xF9, 0xF7, 0xF8),
-        Color(0x11, 0x18, 0x27)
+        Color(0x16, 0x80, 0x53),
+        Color(0xE8, 0xFA, 0xF0),
+        Color(0x0D, 0x4F, 0x34)
       )
     }
 
@@ -129,7 +129,8 @@ fun QuranPageWrapper(
         centerX = it.centerX,
         centerY = it.centerY,
         tint = headerColor,
-        lineRatio = ratio
+        lineRatio = ratio,
+        isNightMode = isNightMode
       )
     },
     ayahMarkerInfoComposable = {

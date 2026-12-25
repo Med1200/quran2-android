@@ -103,13 +103,14 @@ fun QuranPage(
           pageInfo.lineModels.forEach { lineInfo ->
             Box {
               val lineId = lineInfo.lineId
-              quranLineComposable(lineInfo)
 
-              // Sura Headers
+              // Sura Headers behind the calligraphic title line
               val suraHeaders = pageInfo.suraHeaders.filter { it.lineId == lineId }
               suraHeaders.forEach {
                 suraHeaderComposable(it)
               }
+
+              quranLineComposable(lineInfo)
             }
           }
         }

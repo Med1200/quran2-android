@@ -16,7 +16,6 @@ import com.quran.page.common.draw.ImageDrawHelper
 class SuraHeaderDrawer(@DrawableRes val headerResource: Int,
                        @ColorInt val headerColor: Int) : ImageDrawHelper {
   private val paint = Paint().apply {
-    colorFilter = PorterDuffColorFilter(headerColor, PorterDuff.Mode.SRC_IN)
     isDither = true
     isFilterBitmap = true
   }
@@ -28,10 +27,8 @@ class SuraHeaderDrawer(@DrawableRes val headerResource: Int,
     if (width > 0) {
       pageCoordinates.suraHeaders.forEach {
         if (!::header.isInitialized) {
-          val tmp = BitmapFactory.decodeResource(image.context.resources, headerResource,
+          header = BitmapFactory.decodeResource(image.context.resources, headerResource,
               BitmapFactory.Options().apply { inSampleSize = 2 })
-          header = tmp.extractAlpha()
-          tmp.recycle()
         }
 
         val intrinsicWidth = image.drawable.intrinsicWidth

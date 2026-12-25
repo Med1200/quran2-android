@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -17,7 +18,8 @@ fun SuraHeader(
   centerX: Float,
   centerY: Float,
   lineRatio: Float,
-  tint: Color = Color.Black
+  tint: Color = Color.Black,
+  isNightMode: Boolean = false
 ) {
   Canvas(modifier = Modifier.fillMaxSize()) {
     val lastLineIndex = 14
@@ -29,11 +31,26 @@ fun SuraHeader(
     val yStart = (this.size.height - lineHeight) / lastLineIndex * lineId
     val yOffset = (yStart + (centerY * lineHeight) - (height / 2)).toInt()
 
+    val filter = if (isNightMode) {
+      ColorFilter.colorMatrix(
+        ColorMatrix(
+          floatArrayOf(
+            0.86f, 0f, 0f, 0f, 12f,
+            0f, 0.94f, 0f, 0f, 18f,
+            0f, 0f, 0.86f, 0f, 12f,
+            0f, 0f, 0f, 0.92f, 0f
+          )
+        )
+      )
+    } else {
+      null
+    }
+
     drawImage(
       image = image,
       dstOffset = IntOffset(xOffset, yOffset),
       dstSize = IntSize(width, height),
-      colorFilter = ColorFilter.tint(tint)
+      colorFilter = filter
     )
   }
 }
