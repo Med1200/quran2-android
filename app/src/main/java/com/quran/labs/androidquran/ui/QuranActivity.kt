@@ -213,7 +213,15 @@ class QuranActivity : AppCompatActivity(),
             val juzNum = quranInfo.getJuzFromPage(latestPage)
             heading.text = if (QuranUtils.isRtl()) "قرأت مؤخرًا" else getString(R.string.recent_pages)
             badge.text = "${QuranUtils.getLocalizedNumber(suraNum)}:${QuranUtils.getLocalizedNumber(ayahNum)}"
-            suraTv.text = quranDisplayData.getSuraName(this, suraNum, true)
+            val tf = com.quran.labs.androidquran.ui.util.SuraCalligraphyUtil.typeface(this)
+            if (tf != null && suraNum in 1..114) {
+              suraTv.typeface = tf
+              suraTv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 24f)
+              suraTv.includeFontPadding = false
+              suraTv.text = com.quran.labs.androidquran.ui.util.SuraCalligraphyUtil.suraGlyph(suraNum)
+            } else {
+              suraTv.text = quranDisplayData.getSuraName(this, suraNum, true)
+            }
             pageTv.text = if (QuranUtils.isRtl()) {
               "صفحة ${QuranUtils.getLocalizedNumber(latestPage)} • الجزء ${QuranUtils.getLocalizedNumber(juzNum)}"
             } else {

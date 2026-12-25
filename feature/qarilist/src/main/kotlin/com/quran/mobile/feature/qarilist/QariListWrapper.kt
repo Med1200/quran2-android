@@ -80,8 +80,19 @@ class QariListWrapper(
 
     val composeView = ComposeView(context).apply {
       setContent {
+        val isArabicOrRtl = remember {
+          val cfgDir = context.resources.configuration.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL
+          val lang = java.util.Locale.getDefault().language
+          cfgDir || lang == "ar" || lang == "fa" || lang == "ur"
+        }
         QuranTheme {
-          QariListBottomSheet()
+          androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.ui.platform.LocalLayoutDirection provides
+              if (isArabicOrRtl) androidx.compose.ui.unit.LayoutDirection.Rtl
+              else androidx.compose.ui.unit.LayoutDirection.Ltr
+          ) {
+            QariListBottomSheet()
+          }
         }
       }
     }

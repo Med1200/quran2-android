@@ -19,12 +19,20 @@ open class QuranImagePageLayout(context: Context) : QuranPageLayout(context) {
   private lateinit var imageView: HighlightingImageView
 
   init {
+    isFullWidth = true
+    shouldHideLine = true
     this.initialize()
   }
 
   override fun generateContentView(context: Context, isLandscape: Boolean): View {
     imageView = HighlightingImageView(context).apply {
-      adjustViewBounds = true
+      if (isLandscape && shouldWrapWithScrollView()) {
+        adjustViewBounds = true
+        scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+      } else {
+        adjustViewBounds = false
+        scaleType = android.widget.ImageView.ScaleType.FIT_XY
+      }
       setIsScrollable(isLandscape && shouldWrapWithScrollView(), isLandscape)
     }
     return imageView

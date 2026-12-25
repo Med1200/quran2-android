@@ -74,6 +74,7 @@ class AyahTrackerPresenter @Inject constructor(
   private var pendingHighlightInfo: HighlightInfo? = null
   private var lastHighlightedAyah: SuraAyah? = null
   private var lastHighlightedAudioAyah: SuraAyah? = null
+  private var lastHighlightedAudioWord: Int = -1
 
   private val isRecitationEnabled = recitationPresenter.isRecitationEnabled()
 
@@ -83,7 +84,10 @@ class AyahTrackerPresenter @Inject constructor(
       .launchIn(scope)
 
     audioStatusRepository.audioPlaybackFlow
-      .onEach { onAudioSelectionChanged(it.currentPlaybackAyah()) }
+      .onEach {
+        val playback = it as? com.quran.labs.androidquran.common.audio.model.playback.AudioStatus.Playback
+        onAudioSelectionChanged(playback?.currentAyah, playback?.currentWord)
+      }
       .launchIn(scope)
 
     items.forEach { trackerItem ->
@@ -149,22 +153,25 @@ class AyahTrackerPresenter @Inject constructor(
     }
   }
 
-  private fun onAudioSelectionChanged(suraAyah: SuraAyah?) {
+  private fun onAudioSelectionChanged(suraAyah: SuraAyah?, audioWord: Int?) {
     val currentLastHighlightAudioAyah = lastHighlightedAudioAyah
+    val currentLastWord = lastHighlightedAudioWord
+    val word = audioWord ?: -1
 
-    // if there is no currently highlighted audio ayah, go ahead and clear all
-    if (currentLastHighlightAudioAyah == null) {
+    if (suraAyah == currentLastHighlightAudioAyah && word == currentLastWord) {
+      return
+    }
+
+    if (suraAyah == null || word > 0 || currentLastWord > 0) {
       unHighlightAyahs(HighlightTypes.AUDIO)
     }
 
-    // either way, whether we unhighlighted all or not, highlight the new ayah
     if (suraAyah != null) {
-      highlightAyah(suraAyah.sura, suraAyah.ayah, -1, HighlightTypes.AUDIO, true)
+      val ayahChanged = suraAyah != currentLastHighlightAudioAyah
+      highlightAyah(suraAyah.sura, suraAyah.ayah, word, HighlightTypes.AUDIO, ayahChanged)
     }
 
-    // if we had a highlighted ayah before, unhighlight it now.
-    // we do this *after* highlighting the new ayah so that the animations continue working.
-    if (suraAyah != currentLastHighlightAudioAyah && currentLastHighlightAudioAyah != null) {
+    if (word <= 0 && currentLastWord <= 0 && suraAyah != currentLastHighlightAudioAyah && currentLastHighlightAudioAyah != null) {
       val sura = currentLastHighlightAudioAyah.sura
       val ayah = currentLastHighlightAudioAyah.ayah
       val page = quranInfo.getPageFromSuraAyah(sura, ayah)
@@ -175,8 +182,8 @@ class AyahTrackerPresenter @Inject constructor(
         }
     }
 
-    // and keep track of the last highlighted audio ayah
     lastHighlightedAudioAyah = suraAyah
+    lastHighlightedAudioWord = word
   }
 
   private fun onBookmarksChanged(bookmarks: List<Bookmark>) {

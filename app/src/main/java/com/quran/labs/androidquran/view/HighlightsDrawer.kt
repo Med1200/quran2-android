@@ -86,11 +86,49 @@ class HighlightsDrawer(
       for (highlight in highlights) {
         if (alreadyHighlightedContains(highlightType, highlight)) continue
 
+        val keyParts = if (highlight is AyahHighlight.SingleAyahHighlight) highlight.key.split(":") else emptyList()
+        val parsedSura = keyParts.getOrNull(0)?.toIntOrNull()
+        val parsedAyah = keyParts.getOrNull(1)?.toIntOrNull()
+        val parsedWord = keyParts.getOrNull(2)?.toIntOrNull()
+        val isWordAudioHighlight = parsedSura != null && parsedAyah != null && parsedWord != null && parsedWord > 0
+        val ayahLookupKey = if (isWordAudioHighlight) {
+          AyahHighlight.SingleAyahHighlight("$parsedSura:$parsedAyah")
+        } else {
+          highlight
+        }
+
         val rangesToDraw = glyphsCoords?.takeIf { !highlightType.isTransitionAnimated }
           ?.getBounds(highlight.key, true, highlightType.mode == BACKGROUND)
-          ?: highlightCoordinates[highlight]?.map { it.bounds }
+          ?: highlightCoordinates[ayahLookupKey]?.map { it.bounds }
 
         if (rangesToDraw != null && rangesToDraw.isNotEmpty()) {
+          val cornerPx = TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_DIP, 6f, image.resources.displayMetrics
+          )
+          if (isWordAudioHighlight && highlightType.mode == HIGHLIGHT) {
+            // 1. Subtle backdrop across the whole ayah
+            val backdropPaint = android.graphics.Paint(paint).apply {
+              color = android.graphics.Color.argb(0x45, 0xDC, 0xDC, 0xE2)
+            }
+            for (bounds in rangesToDraw) {
+              image.imageMatrix.mapRect(scaledRect, bounds)
+              scaledRect.offset(image.paddingLeft.toFloat(), image.paddingTop.toFloat())
+              canvas.drawRoundRect(scaledRect, cornerPx, cornerPx, backdropPaint)
+            }
+            // 2. Character-weighted RTL slice for active word
+            val wordRects = sliceWordRects(image.context, parsedSura!!, parsedAyah!!, parsedWord!!, rangesToDraw)
+            val wordPaint = android.graphics.Paint(paint).apply {
+              color = android.graphics.Color.argb(0x8C, 0x34, 0xD3, 0x99)
+            }
+            for (wRect in wordRects) {
+              image.imageMatrix.mapRect(scaledRect, wRect)
+              scaledRect.offset(image.paddingLeft.toFloat(), image.paddingTop.toFloat())
+              canvas.drawRoundRect(scaledRect, cornerPx, cornerPx, wordPaint)
+            }
+            alreadyHighlighted.getOrPut(highlightType.mode, { mutableSetOf() }).add(highlight)
+            continue
+          }
+
           for (bounds in rangesToDraw) {
             if (highlightType.mode == UNDERLINE) {
               val underlineThickness = TypedValue.applyDimension(
@@ -124,8 +162,8 @@ class HighlightsDrawer(
               }
 
               HIGHLIGHT, BACKGROUND, UNDERLINE -> {
-                // Draw a rectangle with the specified paint
-                canvas.drawRect(scaledRect, paint)
+                // Draw a rounded rectangle with the specified paint
+                canvas.drawRoundRect(scaledRect, cornerPx, cornerPx, paint)
               }
             }
           }
@@ -135,6 +173,64 @@ class HighlightsDrawer(
       }
     }
   }
+
+  private fun sliceWordRects(
+    context: android.content.Context,
+    sura: Int,
+    ayah: Int,
+    word: Int,
+    ayahRects: List<RectF>
+  ): List<RectF> {
+    val provider = cachedWeightsProvider ?: com.quran.mobile.mapper.imlaei.data.WordWeightsProvider(context.applicationContext)
+      .also { cachedWeightsProvider = it }
+    val weights = provider.weightsForAyah(sura, ayah) ?: return ayahRects
+    val totalWords = weights.size
+    if (totalWords <= 0) return ayahRects
+    val clampedWord = word.coerceIn(1, totalWords)
+
+    // Order top-to-bottom by line, trimming small ayah-number marker width on the left of last rect
+    val sorted = ayahRects.sortedBy { it.top }
+    val cleaned = sorted.mapIndexed { idx, r ->
+      if (idx == sorted.lastIndex && r.width() > 60f) {
+        RectF(r.left + (r.width() * 0.055f).coerceAtMost(70f), r.top, r.right, r.bottom)
+      } else {
+        RectF(r)
+      }
+    }
+
+    val totalLen = cleaned.sumOf { it.width().coerceAtLeast(0f).toDouble() }.toFloat()
+    if (totalLen <= 1f) return ayahRects
+
+    var totalWeight = 0f
+    for (w in weights) totalWeight += w.toFloat()
+    if (totalWeight <= 0f) return ayahRects
+
+    var beforeWeight = 0f
+    for (i in 0 until clampedWord - 1) beforeWeight += weights[i].toFloat()
+    val startDist = totalLen * (beforeWeight / totalWeight)
+    val endDist = totalLen * ((beforeWeight + weights[clampedWord - 1].toFloat()) / totalWeight)
+
+    val out = mutableListOf<RectF>()
+    var accum = 0f
+    for (seg in cleaned) {
+      val segLen = seg.width().coerceAtLeast(0f)
+      val segStart = accum
+      val segEnd = accum + segLen
+      val overlapStart = maxOf(startDist, segStart)
+      val overlapEnd = minOf(endDist, segEnd)
+      if (overlapEnd > overlapStart + 1f) {
+        val wordRight = (seg.right - (overlapStart - segStart)).coerceIn(seg.left, seg.right)
+        val wordLeft = (seg.right - (overlapEnd - segStart)).coerceIn(seg.left, wordRight)
+        if (wordRight > wordLeft + 1f) {
+          out.add(RectF(wordLeft, seg.top, wordRight, seg.bottom))
+        }
+      }
+      accum = segEnd
+    }
+    return out
+  }
+
+  private var cachedWeightsProvider: com.quran.mobile.mapper.imlaei.data.WordWeightsProvider? = null
 
   private fun clipOutRect(canvas: Canvas, rect: RectF) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

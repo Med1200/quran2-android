@@ -182,6 +182,9 @@ class AudioService : Service(), Player.Listener {
   @Inject
   lateinit var imlaeiUthmaniMapper: ImlaeiUthmaniMapper
 
+  @Inject
+  lateinit var wordWeightsProvider: com.quran.mobile.mapper.imlaei.data.WordWeightsProvider
+
   private inner class ServiceHandler(looper: Looper) : Handler(looper) {
     override fun handleMessage(msg: Message) {
       if (msg.what == MSG_INCOMING && msg.obj != null) {
@@ -598,8 +601,7 @@ class AudioService : Service(), Player.Listener {
             null
           }
         } else {
-          // Smooth proportional word-by-word progression fallback for v1 gapless databases
-          val wordCount = if (wordCountSura == sura) suraWordCounts.get(updatedAyah, 0) else 0
+          // Character-weighted word-by-word progression fallback for v1 gapless databases
           val ayahStart = gaplessSuraData.ayahTimings[updatedAyah]
           val rawAyahEnd = if (updatedAyah < maxAyahs) {
             gaplessSuraData.ayahTimings[updatedAyah + 1]
@@ -607,19 +609,15 @@ class AudioService : Service(), Player.Listener {
             val endMarker = gaplessSuraData.ayahTimings[999]
             if (endMarker > ayahStart) endMarker else localPlayer.duration
           }
-          val ayahDuration = rawAyahEnd - ayahStart
-          if (wordCount > 0 && ayahDuration > 0 && pos >= ayahStart) {
-            val fraction = ((pos - ayahStart).toFloat() / ayahDuration.toFloat()).coerceIn(0f, 0.9999f)
-            val wordIndex = (fraction * wordCount).toInt() + 1
-            currentWord = wordIndex.coerceIn(1, wordCount)
-            if (wordIndex < wordCount) {
-              val nextWordStart = ayahStart + (wordIndex.toLong() * ayahDuration) / wordCount
-              val timeDelta = (nextWordStart - pos).coerceIn(50, 10000)
-              nextUpdateDelay = (timeDelta / localAudioRequest.playbackSpeed).toLong()
-            }
-          } else {
-            currentWord = null
-          }
+          val (wordIdx, delayMs) = computeWeightedWordProgress(
+            sura = sura,
+            ayah = updatedAyah,
+            elapsedMs = pos - ayahStart,
+            durationMs = rawAyahEnd - ayahStart,
+            playbackSpeed = localAudioRequest.playbackSpeed
+          )
+          currentWord = wordIdx
+          nextUpdateDelay = delayMs
         }
       } else {
         // word highlighting disabled, clear current word
@@ -629,7 +627,8 @@ class AudioService : Service(), Player.Listener {
       // Notify once about the current state
       notifyAyahChanged()
 
-      // schedule next the update
+      // schedule next the update (deduplicating any stale timers)
+      serviceHandler.removeMessages(MSG_UPDATE_AUDIO_POS)
       if (nextUpdateDelay != null) {
         serviceHandler.sendEmptyMessageDelayed(MSG_UPDATE_AUDIO_POS, nextUpdateDelay)
       } else if (maxAyahs >= updatedAyah + 1) {
@@ -649,30 +648,82 @@ class AudioService : Service(), Player.Listener {
       // if we're on the last ayah, don't do anything - let the file
       // complete on its own to avoid getCurrentPosition() bugs.
     } else if (localPlayer != null && localAudioQueue != null && audioRequest?.isGapless() == false && audioRequest?.wordHighlighting == true) {
-      // Word-by-word progression for gapped (per-ayah) Qaris
+      // Character-weighted word-by-word progression for gapped (per-ayah) Qaris
       val gappedSura = localAudioQueue.getCurrentSura()
       val gappedAyah = localAudioQueue.getCurrentAyah()
       val duration = localPlayer.duration
       val pos = localPlayer.currentPosition
-      val wordCount = if (wordCountSura == gappedSura) suraWordCounts.get(gappedAyah, 0) else 0
-      if (wordCount > 0 && duration > 0 && localPlayer.isPlaying) {
-        val fraction = (pos.toFloat() / duration.toFloat()).coerceIn(0f, 0.9999f)
-        val wordIndex = (fraction * wordCount).toInt() + 1
+      if (duration > 0 && localPlayer.isPlaying) {
+        val (wordIdx, delayMs) = computeWeightedWordProgress(
+          sura = gappedSura,
+          ayah = gappedAyah,
+          elapsedMs = pos,
+          durationMs = duration,
+          playbackSpeed = audioRequest?.playbackSpeed ?: 1f
+        )
         val prevWord = currentWord
-        currentWord = wordIndex.coerceIn(1, wordCount)
+        currentWord = wordIdx
         if (currentWord != prevWord) {
           notifyAyahChanged()
         }
-        if (wordIndex < wordCount) {
-          val nextWordStart = (wordIndex.toLong() * duration) / wordCount
-          val speed = audioRequest?.playbackSpeed ?: 1f
-          val delay = ((nextWordStart - pos).coerceIn(50, 10000) / speed).toLong()
-          serviceHandler.sendEmptyMessageDelayed(MSG_UPDATE_AUDIO_POS, delay)
+        if (delayMs != null) {
+          serviceHandler.removeMessages(MSG_UPDATE_AUDIO_POS)
+          serviceHandler.sendEmptyMessageDelayed(MSG_UPDATE_AUDIO_POS, delayMs)
         }
       } else if (localPlayer.isPlaying) {
+        serviceHandler.removeMessages(MSG_UPDATE_AUDIO_POS)
         serviceHandler.sendEmptyMessageDelayed(MSG_UPDATE_AUDIO_POS, 150)
       }
     }
+  }
+
+  private fun computeWeightedWordProgress(
+    sura: Int,
+    ayah: Int,
+    elapsedMs: Long,
+    durationMs: Long,
+    playbackSpeed: Float
+  ): Pair<Int?, Long?> {
+    if (durationMs <= 0L || elapsedMs < 0L) return null to null
+    val weights = wordWeightsProvider.weightsForAyah(sura, ayah)
+    val wordCount = weights?.size ?: if (wordCountSura == sura) suraWordCounts.get(ayah, 0) else 0
+    if (wordCount <= 0) return null to null
+
+    val fraction = (elapsedMs.toDouble() / durationMs.toDouble()).coerceIn(0.0, 0.9999)
+    val speed = playbackSpeed.coerceAtLeast(0.25f)
+
+    if (weights != null && weights.size == wordCount) {
+      var totalWeight = 0.0
+      for (w in weights) totalWeight += w.toDouble()
+      if (totalWeight > 0.0) {
+        val targetWeight = fraction * totalWeight
+        var accum = 0.0
+        for (i in 0 until wordCount) {
+          accum += weights[i].toDouble()
+          if (targetWeight < accum || i == wordCount - 1) {
+            val wordNum = i + 1
+            val nextDelay = if (wordNum < wordCount) {
+              val nextStartMs = ((accum / totalWeight) * durationMs).toLong()
+              val delta = (nextStartMs - elapsedMs).coerceIn(50L, 10000L)
+              (delta / speed).toLong()
+            } else {
+              null
+            }
+            return wordNum to nextDelay
+          }
+        }
+      }
+    }
+
+    val wordNum = ((fraction * wordCount).toInt() + 1).coerceIn(1, wordCount)
+    val nextDelay = if (wordNum < wordCount) {
+      val nextStartMs = (wordNum.toLong() * durationMs) / wordCount
+      val delta = (nextStartMs - elapsedMs).coerceIn(50L, 10000L)
+      (delta / speed).toLong()
+    } else {
+      null
+    }
+    return wordNum to nextDelay
   }
 
   private fun processTogglePlaybackRequest() {

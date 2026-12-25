@@ -740,6 +740,11 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     // Set sliding layout parameters
     val displayHeight = resources.displayMetrics.heightPixels
     slidingLayout.layoutParams.height = (displayHeight * PANEL_MAX_HEIGHT).toInt()
+    slidingLayout.layoutDirection = if (QuranUtils.isRtl()) {
+      View.LAYOUT_DIRECTION_RTL
+    } else {
+      View.LAYOUT_DIRECTION_LTR
+    }
     slidingPanel.setEnableDragViewTouchEvents(true)
     slidingPanel.setPanelSlideListener(SlidingPanelListener())
     slidingLayout.visibility = View.GONE
@@ -1930,8 +1935,6 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
       val startPage =
         quranInfo.getPageFromSuraAyah(startSuraAyah.sura, startSuraAyah.ayah)
       toggleAyahBookmark(startSuraAyah, startPage)
-    } else if (itemId == com.quran.labs.androidquran.common.toolbar.R.id.cab_tag_ayah) {
-      sliderPage = slidingPagerAdapter.getPagePosition(SlidingPagerAdapter.TAG_PAGE)
     } else if (itemId == com.quran.labs.androidquran.common.toolbar.R.id.cab_translate_ayah) {
       sliderPage =
         slidingPagerAdapter.getPagePosition(SlidingPagerAdapter.TRANSLATION_PAGE)

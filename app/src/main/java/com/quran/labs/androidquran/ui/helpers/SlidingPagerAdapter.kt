@@ -17,8 +17,7 @@ class SlidingPagerAdapter(
   private val pages: ArrayList<AyahActionFragmentProvider> = arrayListOf()
 
   init {
-    // Add the core ayah action panels
-    pages.add(TagBookmarkFragment.Provider)
+    // Add the core ayah action panels (Tag tab permanently removed)
     pages.add(AyahTranslationFragment.Provider)
     pages.add(AyahPlaybackFragment.Provider)
 
@@ -46,9 +45,9 @@ class SlidingPagerAdapter(
   }
 
   companion object {
-    const val TAG_PAGE = 0
-    const val TRANSLATION_PAGE = 1
-    const val AUDIO_PAGE = 2
-    const val TRANSCRIPT_PAGE = 3
+    const val TAG_PAGE = -1
+    const val TRANSLATION_PAGE = 0
+    const val AUDIO_PAGE = 1
+    const val TRANSCRIPT_PAGE = 2
   }
 }

@@ -41,6 +41,7 @@ import com.quran.mobile.linebyline.data.dao.asAyahHighlight
 import com.quran.mobile.linebyline.data.model.PageModel
 import com.quran.mobile.mapper.imlaei.data.ImlaeiUthmaniMapper
 import com.quran.mobile.mapper.imlaei.data.WordAlignment
+import com.quran.mobile.mapper.imlaei.data.WordWeightsProvider
 import com.quran.reading.common.ReadingEventPresenter
 import dev.zacsweers.metro.Inject
 import kotlinx.collections.immutable.ImmutableList
@@ -70,6 +71,7 @@ class QuranLineByLinePresenter @Inject constructor(
   private val crashReporter: CrashReporter,
   private val quranInfo: QuranInfo,
   private val imlaeiUthmaniMapper: ImlaeiUthmaniMapper,
+  private val wordWeightsProvider: WordWeightsProvider,
   pages: IntArray
 ) {
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -388,7 +390,8 @@ class QuranLineByLinePresenter @Inject constructor(
     inkProfiles: Map<Int, FloatArray>
   ): List<AyahHighlight> {
     if (ayahSegments.isEmpty()) return emptyList()
-    val totalWords = mappings
+    val weights = wordWeightsProvider.weightsForAyah(sura, ayah)
+    val totalWords = weights?.size ?: mappings
       .asSequence()
       .filter { it.sura == sura && it.ayah == ayah }
       .maxOfOrNull { it.audioWordNumber }
@@ -399,10 +402,10 @@ class QuranLineByLinePresenter @Inject constructor(
     val sorted = ayahSegments.sortedBy { it.lineId }
     val marker = ayahMarkers.firstOrNull { it.sura == sura && it.ayah == ayah }
 
-    // Exclude the ayah rosette marker from the last segment's left edge
+    // Exclude the ayah rosette marker cleanly from the last segment's left edge
     val cleanSegments = sorted.mapIndexed { idx, seg ->
       if (idx == sorted.lastIndex && marker != null && marker.lineId == seg.lineId) {
-        val markerRightEdge = (marker.centerX + 0.024f).coerceAtMost(seg.right - 0.02f)
+        val markerRightEdge = (marker.centerX + 0.034f).coerceAtMost(seg.right - 0.02f)
         if (markerRightEdge > seg.left && markerRightEdge < seg.right - 0.015f) {
           seg.copy(left = markerRightEdge)
         } else {
@@ -416,9 +419,28 @@ class QuranLineByLinePresenter @Inject constructor(
     val totalLen = cleanSegments.sumOf { (it.right - it.left).coerceAtLeast(0f).toDouble() }.toFloat()
     if (totalLen <= 0.001f) return emptyList()
 
-    val avgWordLen = totalLen / totalWords.toFloat()
+    // Cumulative visual calligraphic width proportions from word_weights.bin
+    val cum = FloatArray(totalWords + 1)
+    if (weights != null && weights.size == totalWords) {
+      var sum = 0f
+      for (i in 0 until totalWords) {
+        sum += weights[i].toFloat()
+        cum[i + 1] = sum
+      }
+      if (sum > 0f) {
+        for (i in 1..totalWords) cum[i] /= sum
+      } else {
+        for (i in 1..totalWords) cum[i] = i.toFloat() / totalWords.toFloat()
+      }
+    } else {
+      for (i in 1..totalWords) cum[i] = i.toFloat() / totalWords.toFloat()
+    }
 
-    fun snapDistance(idealDist: Float): Float {
+    val idealStart = totalLen * cum[clampedWord - 1]
+    val idealEnd = totalLen * cum[clampedWord]
+    val thisWordLen = (idealEnd - idealStart).coerceAtLeast(0.018f)
+
+    fun snapDistance(idealDist: Float, maxRadius: Float): Float {
       var accum = 0f
       for (seg in cleanSegments) {
         val segLen = (seg.right - seg.left).coerceAtLeast(0f)
@@ -428,9 +450,9 @@ class QuranLineByLinePresenter @Inject constructor(
           if (profile.isEmpty()) return idealDist
 
           val idealX = (seg.right - localOffset).coerceIn(seg.left, seg.right)
-          val searchRadius = (avgWordLen * 0.32f).coerceAtMost(segLen * 0.45f)
-          val minX = (idealX - searchRadius).coerceAtLeast(seg.left + 0.004f)
-          val maxX = (idealX + searchRadius).coerceAtMost(seg.right - 0.004f)
+          val searchRadius = maxRadius.coerceAtMost(segLen * 0.40f)
+          val minX = (idealX - searchRadius).coerceAtLeast(seg.left + 0.003f)
+          val maxX = (idealX + searchRadius).coerceAtMost(seg.right - 0.003f)
           if (minX >= maxX) return idealDist
 
           val bins = profile.size
@@ -443,7 +465,7 @@ class QuranLineByLinePresenter @Inject constructor(
           val span = (maxBin - minBin).coerceAtLeast(1).toFloat()
           for (b in minBin..maxBin) {
             val distNorm = kotlin.math.abs(b - idealBin) / span
-            val score = profile[b] + distNorm * 0.18f
+            val score = profile[b] + distNorm * 0.22f
             if (score < bestScore) {
               bestScore = score
               bestBin = b
@@ -457,11 +479,10 @@ class QuranLineByLinePresenter @Inject constructor(
       return idealDist
     }
 
-    val idealStart = (clampedWord - 1).toFloat() * avgWordLen
-    val idealEnd = clampedWord.toFloat() * avgWordLen
-    val snappedStart = if (clampedWord == 1) 0f else snapDistance(idealStart)
-    val snappedEnd = if (clampedWord == totalWords) totalLen else snapDistance(idealEnd)
-    val (startDist, endDist) = if (snappedEnd > snappedStart + 0.005f) {
+    val snapRadius = (thisWordLen * 0.35f).coerceIn(0.008f, 0.042f)
+    val snappedStart = if (clampedWord == 1) 0f else snapDistance(idealStart, snapRadius)
+    val snappedEnd = if (clampedWord == totalWords) totalLen else snapDistance(idealEnd, snapRadius)
+    val (startDist, endDist) = if (snappedEnd > snappedStart + 0.006f) {
       snappedStart to snappedEnd
     } else {
       idealStart to idealEnd

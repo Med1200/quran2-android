@@ -75,8 +75,11 @@ class AyahActionSheetView @JvmOverloads constructor(
   @Composable
   override fun Content() {
     val state = sheetData
+    val isRtl = com.quran.labs.androidquran.util.QuranUtils.isRtl()
     QuranTheme {
-      CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+      CompositionLocalProvider(
+        LocalLayoutDirection provides if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+      ) {
         AnimatedVisibility(
           visible = state.visible,
           enter = fadeIn(),
@@ -114,7 +117,7 @@ class AyahActionSheetView @JvmOverloads constructor(
                     .fillMaxWidth()
                     .padding(WindowInsets.navigationBars.asPaddingValues())
                 ) {
-                  // Header row matching f_01_17.png: [2:62]  - الآية 62 البقرة          ✕
+                  // Header row: [badge] title ... ✕ (RTL in Arabic, LTR otherwise)
                   Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
@@ -187,14 +190,6 @@ class AyahActionSheetView @JvmOverloads constructor(
                     iconTint = if (state.isBookmarked) Color(0xFF28C77E) else Color(0xFF9CA3AF),
                     label = stringResource(ToolbarR.string.bookmark_ayah),
                     onClick = { onActionSelected(ToolbarR.id.cab_bookmark_ayah) }
-                  )
-                  HorizontalDivider(color = Color(0xFFF1F2F4), thickness = 1.dp)
-
-                  SheetDrawableRow(
-                    drawableRes = ToolbarR.drawable.ic_tag,
-                    iconTint = Color(0xFF9CA3AF),
-                    label = stringResource(ToolbarR.string.tag_ayah),
-                    onClick = { onActionSelected(ToolbarR.id.cab_tag_ayah) }
                   )
                   HorizontalDivider(color = Color(0xFFF1F2F4), thickness = 1.dp)
 

@@ -133,8 +133,8 @@ public abstract class QuranPageLayout extends QuranPageWrapperLayout
     if (view != null) {
       int width = MeasureSpec.getSize(widthMeasureSpec);
       int height = MeasureSpec.getSize(heightMeasureSpec);
-      int leftLineWidth = leftBorder == BorderMode.LINE ? 1 : getBorderWidth(leftPageBorder);
-      int rightLineWidth = rightBorder == BorderMode.HIDDEN ?
+      int leftLineWidth = isFullWidth ? 0 : (leftBorder == BorderMode.LINE ? 1 : getBorderWidth(leftPageBorder));
+      int rightLineWidth = (isFullWidth || rightBorder == BorderMode.HIDDEN) ?
           0 : getBorderWidth(rightPageBorder);
       width = width - (leftLineWidth + rightLineWidth);
       if (!isFullWidth) {
@@ -163,9 +163,9 @@ public abstract class QuranPageLayout extends QuranPageWrapperLayout
     if (view != null) {
       int width = getMeasuredWidth();
       int height = getMeasuredHeight();
-      @Px int leftLineWidth = leftBorder == BorderMode.LINE ?
-          1 : getBorderWidth(leftPageBorder);
-      @Px int rightLineWidth = rightBorder == BorderMode.HIDDEN ?
+      @Px int leftLineWidth = isFullWidth ? 0 : (leftBorder == BorderMode.LINE ?
+          1 : getBorderWidth(leftPageBorder));
+      @Px int rightLineWidth = (isFullWidth || rightBorder == BorderMode.HIDDEN) ?
           0 : getBorderWidth(rightPageBorder);
       int headerFooterHeight = 0;
       view.layout(leftLineWidth, headerFooterHeight,
@@ -177,6 +177,9 @@ public abstract class QuranPageLayout extends QuranPageWrapperLayout
   @Override
   protected void onDraw(Canvas canvas) {
     super.onDraw(canvas);
+    if (isFullWidth) {
+      return;
+    }
     int width = getWidth();
     if (width > 0) {
       int height = getHeight();
@@ -259,10 +262,8 @@ public abstract class QuranPageLayout extends QuranPageWrapperLayout
     if (nightMode) {
       int bgColor = quranSettings.getNightModeBackgroundBrightness();
       setBackgroundColor(Color.rgb(bgColor,bgColor,bgColor));
-    } else if (quranSettings.useNewBackground()) {
-      setBackgroundDrawable((pageNumber % 2 == 0 ? leftGradient : rightGradient));
     } else {
-      setBackgroundColor(ContextCompat.getColor(context, R.color.page_background));
+      setBackgroundColor(ContextCompat.getColor(context, R.color.mushaf_page_surface));
     }
   }
 

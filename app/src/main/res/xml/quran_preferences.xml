@@ -226,16 +226,4 @@
         android:title="@string/prefs_audio_manager"
         app:iconSpaceReserved="false"/>
   </PreferenceCategory>
-
-  <PreferenceCategory
-      android:key="@string/prefs_advanced_path"
-      android:title="@string/prefs_category_advanced"
-      app:iconSpaceReserved="false">
-
-    <Preference
-        android:key="key_prefs_advanced"
-        android:summary="@string/prefs_category_advanced_summary"
-        android:title="@string/prefs_category_advanced"
-        app:iconSpaceReserved="false"/>
-  </PreferenceCategory>
 </PreferenceScreen>
