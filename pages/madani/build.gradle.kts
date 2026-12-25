@@ -10,6 +10,10 @@ dependencies {
   implementation(project(":common:pages"))
   implementation(project(":common:audio"))
   implementation(project(":common:upgrade"))
+  implementation(project(":common:drawing"))
+  implementation(project(":feature:linebyline"))
+
+  implementation(libs.androidx.fragment.ktx)
 
   implementation(project(":pages:common:madani"))
   api(project(":pages:data:madani"))
