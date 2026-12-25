@@ -143,11 +143,20 @@ class QuranListAdapter(
 
 
       val density = context.resources.displayMetrics.density
+      val uthmaniTf = com.quran.labs.androidquran.ui.util.TypefaceManager.getUthmaniTypeface(context)
+      val isRtl = QuranUtils.isRtl()
       when {
         item.juzType != null -> {
-          title.typeface = android.graphics.Typeface.DEFAULT_BOLD
-          title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16.5f)
+          title.setTypeface(uthmaniTf, android.graphics.Typeface.NORMAL)
+          title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 20.5f)
           title.includeFontPadding = true
+          if (isRtl) {
+            metadata.setTypeface(uthmaniTf, android.graphics.Typeface.NORMAL)
+            metadata.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14.5f)
+          } else {
+            metadata.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.NORMAL)
+            metadata.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12.5f)
+          }
           image.background = null
           image.setPadding(0, 0, 0, 0)
           image.colorFilter = null
@@ -162,9 +171,11 @@ class QuranListAdapter(
         item.imageResource == null -> {
           number.visibility = View.VISIBLE
           image.visibility = View.GONE
+          metadata.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.NORMAL)
+          metadata.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12.5f)
           val baseMeta = item.metadata?.replace(" - ", " • ") ?: ""
           if (item.page > 0 && baseMeta.isNotEmpty()) {
-            metadata.text = if (QuranUtils.isRtl()) {
+            metadata.text = if (isRtl) {
               "$baseMeta • ص ${QuranUtils.getLocalizedNumber(item.page)}"
             } else {
               "$baseMeta • p. ${QuranUtils.getLocalizedNumber(item.page)}"
@@ -172,27 +183,33 @@ class QuranListAdapter(
           }
           val tf = com.quran.labs.androidquran.ui.util.SuraCalligraphyUtil.typeface(context)
           if (tf != null && item.sura in 1..114) {
-            title.typeface = tf
+            title.setTypeface(tf, android.graphics.Typeface.NORMAL)
             title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 26f)
             title.includeFontPadding = false
             title.text = com.quran.labs.androidquran.ui.util.SuraCalligraphyUtil.suraGlyph(item.sura)
             pageNumber.visibility = View.GONE
           } else {
-            title.typeface = android.graphics.Typeface.DEFAULT_BOLD
+            title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD, android.graphics.Typeface.BOLD)
             title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16.5f)
             title.includeFontPadding = true
           }
         }
         else -> {
           // Bookmarks & Recent Pages: match Quran Index card formatting
+          metadata.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.NORMAL)
+          metadata.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12.5f)
           val tf = com.quran.labs.androidquran.ui.util.SuraCalligraphyUtil.typeface(context)
           if (!item.isAyahBookmark && tf != null && item.sura in 1..114) {
-            title.typeface = tf
+            title.setTypeface(tf, android.graphics.Typeface.NORMAL)
             title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 25f)
             title.includeFontPadding = false
             title.text = com.quran.labs.androidquran.ui.util.SuraCalligraphyUtil.suraGlyph(item.sura)
+          } else if (isRtl) {
+            title.setTypeface(uthmaniTf, android.graphics.Typeface.NORMAL)
+            title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 19.5f)
+            title.includeFontPadding = true
           } else {
-            title.typeface = android.graphics.Typeface.DEFAULT_BOLD
+            title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD, android.graphics.Typeface.BOLD)
             title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16f)
             title.includeFontPadding = true
           }
@@ -222,7 +239,7 @@ class QuranListAdapter(
 
           pageNumber.setBackgroundResource(R.drawable.bg_recent_badge_mint)
           pageNumber.setTextColor(android.graphics.Color.parseColor("#FF1FA868"))
-          if (item.page > 0 && !item.isAyahBookmark && QuranUtils.isRtl()) {
+          if (item.page > 0 && !item.isAyahBookmark && isRtl) {
             pageNumber.text = "ص ${QuranUtils.getLocalizedNumber(item.page)}"
           }
 
@@ -253,6 +270,16 @@ class QuranListAdapter(
   private fun bindHeader(holder: HeaderHolder, pos: Int) {
     val item = elements[pos]
     holder.title.text = item.text
+    if (item.isHeader) {
+      if (QuranUtils.isRtl()) {
+        val uthmaniTf = com.quran.labs.androidquran.ui.util.TypefaceManager.getUthmaniTypeface(context)
+        holder.title.setTypeface(uthmaniTf, android.graphics.Typeface.NORMAL)
+        holder.title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 18.5f)
+      } else {
+        holder.title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD, android.graphics.Typeface.BOLD)
+        holder.title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15f)
+      }
+    }
     if (item.page == 0) {
       holder.pageNumber.visibility = View.GONE
     } else {
