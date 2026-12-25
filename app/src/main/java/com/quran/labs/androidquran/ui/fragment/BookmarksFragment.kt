@@ -45,7 +45,6 @@ class BookmarksFragment : Fragment(), QuranTouchListener {
   override fun onAttach(context: Context) {
     super.onAttach(context)
     (context.applicationContext as QuranApplication).applicationComponent.inject(this)
-    setHasOptionsMenu(true)
   }
 
   override fun onCreateView(
@@ -102,73 +101,6 @@ class BookmarksFragment : Fragment(), QuranTouchListener {
     recyclerView = null
     bookmarksAdapter = null
     super.onDestroyView()
-  }
-
-  override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
-    super.onCreateOptionsMenu(menu, inflater)
-    val sortItem = menu.findItem(R.id.sort)
-    if (sortItem != null) {
-      sortItem.isVisible = true
-      sortItem.isEnabled = true
-
-      val bookmarkPresenter = bookmarkPresenter
-      if (BookmarksDBAdapter.SORT_DATE_ADDED == bookmarkPresenter.getSortOrder()) {
-        val sortByDate = menu.findItem(R.id.sort_date)
-        sortByDate.isChecked = true
-      } else {
-        val sortByLocation = menu.findItem(R.id.sort_location)
-        sortByLocation.isChecked = true
-      }
-
-      val groupByTags = menu.findItem(R.id.group_by_tags)
-      groupByTags.isChecked = bookmarkPresenter.isGroupedByTags
-
-      val showRecents = menu.findItem(R.id.show_recents)
-      showRecents.isChecked = bookmarkPresenter.isShowingRecents
-
-      val showDates = menu.findItem(R.id.show_date)
-      showDates.isChecked = bookmarkPresenter.isDateShowing
-    }
-  }
-
-  override fun onOptionsItemSelected(item: MenuItem): Boolean {
-    val itemId = item.itemId
-    val bookmarkPresenter = bookmarkPresenter
-
-    when (itemId) {
-      R.id.sort_date -> {
-        bookmarkPresenter.setSortOrder(BookmarksDBAdapter.SORT_DATE_ADDED)
-        item.isChecked = true
-        return true
-      }
-
-      R.id.sort_location -> {
-        bookmarkPresenter.setSortOrder(BookmarksDBAdapter.SORT_LOCATION)
-        item.isChecked = true
-        return true
-      }
-
-      R.id.group_by_tags -> {
-        bookmarkPresenter.toggleGroupByTags()
-        item.isChecked = bookmarkPresenter.isGroupedByTags
-        return true
-      }
-
-      R.id.show_recents -> {
-        bookmarkPresenter.toggleShowRecents()
-        item.isChecked = bookmarkPresenter.isShowingRecents
-        return true
-      }
-
-      R.id.show_date -> {
-        bookmarkPresenter.toggleShowDate()
-        bookmarksAdapter?.setShowDate(bookmarkPresenter.isDateShowing)
-        item.isChecked = bookmarkPresenter.isDateShowing
-        return true
-      }
-    }
-
-    return super.onOptionsItemSelected(item)
   }
 
   fun onNewRawData(rawItems: BookmarkRawResult) {

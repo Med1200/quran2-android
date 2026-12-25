@@ -48,7 +48,7 @@ internal fun StoppedAudioBar(
       verticalAlignment = Alignment.Bottom,
       modifier = modifier.fillMaxWidth()
     ) {
-      // Bottom-left white circular quick controls matching f_00_00.png: [⌃] [📖] [👁‍🗨 / Mic]
+      // Bottom-left white circular quick control: [⌃] (plus optional Mic if enabled)
       Row(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -59,18 +59,11 @@ internal fun StoppedAudioBar(
           onClick = { eventSink(AudioBarUiEvent.StoppedPlaybackEvent.ChangeQari) }
         )
 
-        FloatingCircleIconButton(
-          icon = QuranIcons.MenuBook,
-          onClick = onToggleReadingMode
-        )
-
         if (state.enableRecording) {
           FloatingCircleIconButton(
             icon = QuranIcons.Mic,
             onClick = { eventSink(AudioBarUiEvent.StoppedPlaybackEvent.Record) }
           )
-        } else {
-          FloatingEyeToggleButton(onClick = onToggleNightMode)
         }
       }
 
@@ -113,52 +106,6 @@ internal fun FloatingCircleIconButton(
           .size(21.dp)
           .rotate(rotateDegrees)
       )
-    }
-  }
-}
-
-@Composable
-internal fun FloatingEyeToggleButton(
-  onClick: () -> Unit,
-  modifier: Modifier = Modifier
-) {
-  val inkColor = MaterialTheme.colorScheme.onSurface
-  Surface(
-    shape = CircleShape,
-    color = MaterialTheme.colorScheme.surface,
-    shadowElevation = 5.dp,
-    tonalElevation = 0.dp,
-    modifier = modifier.size(42.dp)
-  ) {
-    Box(
-      contentAlignment = Alignment.Center,
-      modifier = Modifier
-        .clip(CircleShape)
-        .clickable(onClick = onClick)
-    ) {
-      // Crisp eye-slash / visual hide-mode icon matching f_00_00.png
-      Canvas(modifier = Modifier.size(20.dp)) {
-        val w = size.width
-        val h = size.height
-        drawOval(
-          color = inkColor,
-          topLeft = Offset(w * 0.10f, h * 0.25f),
-          size = androidx.compose.ui.geometry.Size(w * 0.80f, h * 0.50f),
-          style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-        )
-        drawCircle(
-          color = inkColor,
-          radius = w * 0.12f,
-          center = Offset(w * 0.50f, h * 0.50f)
-        )
-        drawLine(
-          color = inkColor,
-          start = Offset(w * 0.16f, h * 0.84f),
-          end = Offset(w * 0.84f, h * 0.16f),
-          strokeWidth = 2.dp.toPx(),
-          cap = StrokeCap.Round
-        )
-      }
     }
   }
 }

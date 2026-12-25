@@ -354,22 +354,8 @@ class QuranActivity : AppCompatActivity(),
       R.id.last_page -> {
         jumpToLastPage()
       }
-      R.id.help -> {
-        startActivity(Intent(this, HelpActivity::class.java))
-      }
-      R.id.about -> {
-        startActivity(Intent(this, AboutUsActivity::class.java))
-      }
       R.id.jump -> {
         gotoPageDialog()
-      }
-      R.id.other_apps -> {
-        val intent = Intent(Intent.ACTION_VIEW)
-        intent.data = "market://search?q=pub:quran.com".toUri()
-        if (packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY) == null) {
-          intent.data = "https://play.google.com/store/search?q=pub:quran.com".toUri()
-        }
-        startActivity(intent)
       }
       else -> {
         val handled = extraScreens.firstOrNull { it.id == itemId }?.onClick(this) ?: false

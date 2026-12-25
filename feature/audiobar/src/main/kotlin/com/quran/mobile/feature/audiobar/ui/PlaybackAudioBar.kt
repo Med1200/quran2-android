@@ -205,13 +205,6 @@ private fun ActivePlaybackDock(
               }
             }
           }
-
-          FloatingCircleIconButton(
-            icon = QuranIcons.MenuBook,
-            onClick = onToggleReadingMode
-          )
-
-          FloatingEyeToggleButton(onClick = onToggleNightMode)
         }
       }
 

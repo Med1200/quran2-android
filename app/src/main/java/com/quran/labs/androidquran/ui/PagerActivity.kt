@@ -1280,10 +1280,6 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
       val i = Intent(this, QuranPreferenceActivity::class.java)
       startActivity(i)
       return true
-    } else if (itemId == R.id.help) {
-      val i = Intent(this, HelpActivity::class.java)
-      startActivity(i)
-      return true
     } else if (itemId == android.R.id.home) {
       onSessionEnd()
       finish()
