@@ -142,16 +142,22 @@ class QuranListAdapter(
       tags.visibility = View.GONE
 
 
+      val density = context.resources.displayMetrics.density
       when {
         item.juzType != null -> {
           title.typeface = android.graphics.Typeface.DEFAULT_BOLD
           title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16.5f)
           title.includeFontPadding = true
+          image.background = null
+          image.setPadding(0, 0, 0, 0)
+          image.colorFilter = null
           image.setImageDrawable(
             JuzView(context, item.juzType, item.juzOverlayText)
           )
           image.visibility = View.VISIBLE
           number.visibility = View.GONE
+          pageNumber.setBackgroundResource(R.drawable.bg_verse_badge)
+          pageNumber.setTextColor(ContextCompat.getColor(context, R.color.title_color))
         }
         item.imageResource == null -> {
           number.visibility = View.VISIBLE
@@ -178,26 +184,46 @@ class QuranListAdapter(
           }
         }
         else -> {
-          title.typeface = android.graphics.Typeface.DEFAULT_BOLD
-          title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16.5f)
-          title.includeFontPadding = true
-          image.setImageResource(item.imageResource)
-          if (item.imageFilterColorResource == null) {
-            image.colorFilter = null
+          // Bookmarks & Recent Pages: match Quran Index card formatting
+          val tf = com.quran.labs.androidquran.ui.util.SuraCalligraphyUtil.typeface(context)
+          if (!item.isAyahBookmark && tf != null && item.sura in 1..114) {
+            title.typeface = tf
+            title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 25f)
+            title.includeFontPadding = false
+            title.text = com.quran.labs.androidquran.ui.util.SuraCalligraphyUtil.suraGlyph(item.sura)
           } else {
-            image.setColorFilter(
-              ContextCompat.getColor(context, item.imageFilterColorResource), PorterDuff.Mode.SRC_ATOP
-            )
+            title.typeface = android.graphics.Typeface.DEFAULT_BOLD
+            title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16f)
+            title.includeFontPadding = true
           }
 
+          val pad = (9 * density).toInt()
+          image.setBackgroundResource(R.drawable.bg_bookmark_icon_badge)
+          image.setPadding(pad, pad, pad, pad)
+          image.setImageResource(item.imageResource)
+          val iconTint = if (item.isAyahBookmark) {
+            android.graphics.Color.parseColor("#FF16A34A")
+          } else {
+            android.graphics.Color.parseColor("#FF28C77E")
+          }
+          image.setColorFilter(iconTint, PorterDuff.Mode.SRC_ATOP)
+
+          val cleanMeta = (item.metadata ?: "")
+            .replace("، ", " • ")
+            .replace(", ", " • ")
+            .replace(" - ", " • ")
           if (showDate) {
             val date = SimpleDateFormat("MMM dd, HH:mm", locale)
               .format(Date(item.dateAddedInMillis))
-            holder.metadata.text = buildString {
-              append(item.metadata)
-              append(" - ")
-              append(date)
-            }
+            holder.metadata.text = "$cleanMeta • $date"
+          } else {
+            holder.metadata.text = cleanMeta
+          }
+
+          pageNumber.setBackgroundResource(R.drawable.bg_recent_badge_mint)
+          pageNumber.setTextColor(android.graphics.Color.parseColor("#FF1FA868"))
+          if (item.page > 0 && !item.isAyahBookmark && QuranUtils.isRtl()) {
+            pageNumber.text = "ص ${QuranUtils.getLocalizedNumber(item.page)}"
           }
 
           image.visibility = View.VISIBLE
