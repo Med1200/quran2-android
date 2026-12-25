@@ -5,12 +5,7 @@ import com.quran.common.upgrade.PreferencesUpgrade
 import com.quran.data.constant.DependencyInjectionConstants
 import com.quran.data.page.provider.factory.LineByLinePageViewFactory
 import com.quran.data.page.provider.madani.Madani1439LinesPageProvider
-import com.quran.data.page.provider.madani.Madani1440PageProvider
 import com.quran.data.page.provider.madani.Madani1441LinesPageProvider
-import com.quran.data.page.provider.madani.MadaniPageProvider
-import com.quran.data.page.provider.madani.NewMadaniPageProvider
-import com.quran.data.page.provider.madani.ShemerlyPageProvider
-import com.quran.data.page.provider.madani.TajweedPageProvider
 import com.quran.data.pageinfo.mapper.AyahMapper
 import com.quran.data.pageinfo.mapper.IdentityAyahMapper
 import com.quran.data.source.PageProvider
@@ -59,36 +54,6 @@ object QuranDataModule {
   @IntoMap
   @StringKey("new_madani_1439_lines")
   fun provideMadani1439LinesPageSet(): PageProvider = Madani1439LinesPageProvider()
-
-  @JvmStatic
-  @Provides
-  @IntoMap
-  @StringKey("new_madani_1441")
-  fun provideMadani1440PageSet(): PageProvider = Madani1440PageProvider()
-
-  @JvmStatic
-  @Provides
-  @IntoMap
-  @StringKey("new_madani")
-  fun provideNewMadaniPageSet(): PageProvider = NewMadaniPageProvider()
-
-  @JvmStatic
-  @Provides
-  @IntoMap
-  @StringKey("madani")
-  fun provideMadaniPageSet(): PageProvider = MadaniPageProvider()
-
-  @JvmStatic
-  @Provides
-  @IntoMap
-  @StringKey("tajweed")
-  fun provideTajweedPageSet(): PageProvider = TajweedPageProvider()
-
-  @JvmStatic
-  @Provides
-  @IntoMap
-  @StringKey("shemerly")
-  fun provideShemerlyPageSet(): PageProvider = ShemerlyPageProvider()
 
   @JvmStatic
   @Provides

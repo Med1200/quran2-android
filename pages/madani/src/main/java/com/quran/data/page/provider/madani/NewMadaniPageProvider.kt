@@ -72,7 +72,7 @@ class Madani1439LinesPageProvider : NewMadaniPageProvider() {
   override fun getPageContentType(): PageContentType =
     PageContentType.Line(ratio = 0.16111112f, lineHeight = 174, allowOverlapOfLines = true)
   override fun pageType(): String = "madani_1439"
-  override fun getFallbackPageType(): String = "new_madani_1441"
+  override fun getFallbackPageType(): String? = null
   override fun getPreviewTitle(): Int = R.string.newer_new_madani_lines_title
   override fun getPreviewDescription(): Int = R.string.newer_new_madani_lines_description
 }
@@ -85,7 +85,7 @@ class Madani1441LinesPageProvider : NewMadaniPageProvider() {
   override fun getPageContentType(): PageContentType =
     PageContentType.Line(ratio = 0.16111112f, lineHeight = 174, allowOverlapOfLines = true)
   override fun pageType(): String = "madani_1441"
-  override fun getFallbackPageType(): String = "new_madani_1441"
+  override fun getFallbackPageType(): String? = null
   override fun getPreviewTitle(): Int = R.string.madani_1441_lines_title
   override fun getPreviewDescription(): Int = R.string.madani_1441_lines_description
 }
