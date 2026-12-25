@@ -1309,24 +1309,13 @@ class AudioService : Service(), Player.Listener {
     val appContext = applicationContext
     return try {
       val resources = appContext.resources
-      val logo = BitmapFactory.decodeResource(resources, QuranFileConstants.ICON_RESOURCE_ID)
-      val iconWidth = logo.width
-      val iconHeight = logo.height
-      val cd = ContextCompat.getColor(
-        appContext,
-        R.color.audio_notification_background_color
-      ).toDrawable()
-      val bitmap = createBitmap(iconWidth * 2, iconHeight * 2)
-      val canvas = Canvas(bitmap)
-      cd.setBounds(0, 0, canvas.width, canvas.height)
-      cd.draw(canvas)
-      canvas.drawBitmap(
-        logo,
-        (iconWidth / 2.0).toInt().toFloat(),
-        (iconHeight / 2.0).toInt().toFloat(),
-        null
-      )
-      bitmap
+      val logo = BitmapFactory.decodeResource(resources, R.drawable.ic_launcher_quran_art)
+        ?: BitmapFactory.decodeResource(resources, QuranFileConstants.ICON_RESOURCE_ID)
+      if (logo.width > 384 || logo.height > 384) {
+        Bitmap.createScaledBitmap(logo, 384, 384, true)
+      } else {
+        logo
+      }
     } catch (oomError: OutOfMemoryError) {
       // if this happens, we need to handle it gracefully, since it's not crash worthy.
       Timber.e(oomError)
