@@ -490,12 +490,6 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     topBookmarkButton.setOnClickListener {
       togglePageBookmark(currentPage)
     }
-    findViewById<View>(R.id.btn_top_search).setOnClickListener {
-      startActivity(Intent(this, SearchActivity::class.java))
-    }
-    findViewById<View>(R.id.btn_top_settings).setOnClickListener {
-      startActivity(Intent(this, QuranPreferenceActivity::class.java))
-    }
 
     ayahActionSheet.onDismiss = { endAyahMode() }
     ayahActionSheet.onActionSelected = { actionId -> handleAyahActionSelection(actionId) }

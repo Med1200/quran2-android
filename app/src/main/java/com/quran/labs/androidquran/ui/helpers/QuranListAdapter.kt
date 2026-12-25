@@ -154,6 +154,14 @@ class QuranListAdapter(
         item.imageResource == null -> {
           number.visibility = View.VISIBLE
           image.visibility = View.GONE
+          val baseMeta = item.metadata?.replace(" - ", " • ") ?: ""
+          if (item.page > 0 && baseMeta.isNotEmpty()) {
+            metadata.text = if (QuranUtils.isRtl()) {
+              "$baseMeta • ص ${QuranUtils.getLocalizedNumber(item.page)}"
+            } else {
+              "$baseMeta • p. ${QuranUtils.getLocalizedNumber(item.page)}"
+            }
+          }
           val tf = com.quran.labs.androidquran.ui.util.SuraCalligraphyUtil.typeface(context)
           if (tf != null && item.sura in 1..114 && suraCalligraphy != null) {
             suraCalligraphy.typeface = tf
@@ -217,10 +225,16 @@ class QuranListAdapter(
     } else {
       holder.pageNumber.visibility = View.VISIBLE
       val bookmark = item.bookmark
-      holder.pageNumber.text = if (bookmark != null && bookmark.sura != null && bookmark.ayah != null) {
-        "${QuranUtils.getLocalizedNumber(bookmark.sura!!)}:${QuranUtils.getLocalizedNumber(bookmark.ayah!!)}"
-      } else {
-        QuranUtils.getLocalizedNumber(item.page)
+      holder.pageNumber.text = when {
+        bookmark != null && bookmark.sura != null && bookmark.ayah != null -> {
+          "${QuranUtils.getLocalizedNumber(bookmark.sura!!)}:${QuranUtils.getLocalizedNumber(bookmark.ayah!!)}"
+        }
+        item.isHeader && QuranUtils.isRtl() -> {
+          "ص ${QuranUtils.getLocalizedNumber(item.page)}"
+        }
+        else -> {
+          QuranUtils.getLocalizedNumber(item.page)
+        }
       }
     }
     holder.setChecked(isItemChecked(pos))

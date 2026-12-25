@@ -149,7 +149,12 @@ class QuranActivity : AppCompatActivity(),
     val tb = findViewById<Toolbar>(R.id.toolbar)
     setSupportActionBar(tb)
     val ab = supportActionBar
-    ab?.setTitle(R.string.app_name)
+    if (isRtl) {
+      ab?.title = "القرآن الكريم"
+      ab?.subtitle = "فهرس السور والأجزاء"
+    } else {
+      ab?.setTitle(R.string.app_name)
+    }
 
     val pager = findViewById<ViewPager>(R.id.index_pager)
     pager.offscreenPageLimit = 3
@@ -200,17 +205,23 @@ class QuranActivity : AppCompatActivity(),
             val badge = findViewById<TextView>(R.id.recent_read_badge)
             val suraTv = findViewById<TextView>(R.id.recent_read_sura)
             val pageTv = findViewById<TextView>(R.id.recent_read_page)
+            val progressBar = findViewById<android.widget.ProgressBar>(R.id.recent_read_progress)
             val card = findViewById<View>(R.id.recent_read_card)
 
             val suraNum = quranDisplayData.safelyGetSuraOnPage(latestPage)
             val ayahNum = quranInfo.getFirstAyahOnPage(latestPage)
+            val juzNum = quranInfo.getJuzFromPage(latestPage)
             heading.text = if (QuranUtils.isRtl()) "قرأت مؤخرًا" else getString(R.string.recent_pages)
             badge.text = "${QuranUtils.getLocalizedNumber(suraNum)}:${QuranUtils.getLocalizedNumber(ayahNum)}"
-            suraTv.text = quranDisplayData.getSuraName(this, suraNum, false)
+            suraTv.text = quranDisplayData.getSuraName(this, suraNum, true)
             pageTv.text = if (QuranUtils.isRtl()) {
-              "ص ${QuranUtils.getLocalizedNumber(latestPage)}"
+              "صفحة ${QuranUtils.getLocalizedNumber(latestPage)} • الجزء ${QuranUtils.getLocalizedNumber(juzNum)}"
             } else {
               quranDisplayData.getPageSubtitle(this, latestPage)
+            }
+            progressBar?.let {
+              it.max = quranInfo.numberOfPages
+              it.progress = latestPage.coerceIn(1, quranInfo.numberOfPages)
             }
             card.setOnClickListener { jumpTo(latestPage) }
           } else if (section != null) {

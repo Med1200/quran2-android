@@ -4,7 +4,7 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/card_surface"
+    android:background="@color/surface"
     android:orientation="vertical">
 
   <LinearLayout
@@ -12,29 +12,24 @@
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:orientation="vertical"
-      android:background="@color/card_surface"
-      android:paddingBottom="8dp">
-
-    <!-- Drag handle pill matching exact_00_51.png -->
-    <View
-        android:layout_width="40dp"
-        android:layout_height="4dp"
-        android:layout_gravity="center_horizontal"
-        android:layout_marginTop="8dp"
-        android:background="@drawable/bg_tab_pill_unselected" />
+      android:background="@color/surface"
+      android:paddingBottom="10dp">
 
     <androidx.appcompat.widget.Toolbar
         android:id="@+id/toolbar"
         style="@style/ToolBarArea"
         android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:background="@color/card_surface"
+        android:layout_height="wrap_content"
+        android:minHeight="58dp"
+        android:background="@color/surface"
+        android:paddingTop="4dp"
+        android:paddingBottom="2dp"
         android:theme="@style/ToolbarStyle"
         app:popupTheme="@style/ThemeOverlay.AppCompat.DayNight"
         app:subtitleTextAppearance="@style/ToolbarSubtitleText"
         app:titleTextAppearance="@style/ToolbarTitleText" />
 
-    <!-- "قرأت مؤخرًا" (Recently Read) section matching exact_00_51.png -->
+    <!-- "قرأت مؤخرًا" (Recently Read) section matching Nano Banana redesign -->
     <LinearLayout
         android:id="@+id/recent_read_section"
         android:layout_width="match_parent"
@@ -42,54 +37,67 @@
         android:orientation="vertical"
         android:paddingStart="16dp"
         android:paddingEnd="16dp"
-        android:paddingTop="2dp"
-        android:paddingBottom="10dp"
+        android:paddingTop="4dp"
+        android:paddingBottom="12dp"
         android:visibility="gone">
 
-      <TextView
-          android:id="@+id/recent_read_heading"
+      <LinearLayout
           android:layout_width="wrap_content"
           android:layout_height="wrap_content"
-          android:layout_marginBottom="8dp"
-          android:textColor="@color/sura_details_color"
-          android:textSize="16sp"
-          android:textStyle="bold" />
+          android:orientation="horizontal"
+          android:gravity="center_vertical"
+          android:layout_marginBottom="8dp">
+
+        <ImageView
+            android:layout_width="17dp"
+            android:layout_height="17dp"
+            android:layout_marginEnd="6dp"
+            android:src="@drawable/ic_recent_bookmark_outline"
+            android:contentDescription="@null" />
+
+        <TextView
+            android:id="@+id/recent_read_heading"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="@color/sura_details_color"
+            android:textSize="14.5sp"
+            android:textStyle="bold" />
+      </LinearLayout>
 
       <LinearLayout
           android:id="@+id/recent_read_card"
-          android:layout_width="wrap_content"
+          android:layout_width="match_parent"
           android:layout_height="wrap_content"
-          android:minWidth="210dp"
-          android:layoutDirection="ltr"
           android:orientation="horizontal"
           android:gravity="center_vertical"
           android:background="@drawable/bg_recent_read_card"
-          android:padding="3dp"
+          android:elevation="2dp"
+          android:paddingStart="12dp"
+          android:paddingEnd="14dp"
+          android:paddingTop="12dp"
+          android:paddingBottom="12dp"
           android:clickable="true"
           android:focusable="true">
 
-        <TextView
-            android:id="@+id/recent_read_badge"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:background="@drawable/bg_recent_read_card"
-            android:paddingStart="8dp"
-            android:paddingEnd="8dp"
-            android:paddingTop="3dp"
-            android:paddingBottom="3dp"
-            android:textColor="@color/title_color"
-            android:textSize="13sp"
-            android:textStyle="bold" />
+        <FrameLayout
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="@drawable/bg_recent_chevron_strip">
+
+          <ImageView
+              android:layout_width="22dp"
+              android:layout_height="22dp"
+              android:layout_gravity="center"
+              android:src="@drawable/ic_recent_chevron_rtl"
+              android:contentDescription="@null" />
+        </FrameLayout>
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:layout_marginStart="12dp"
-            android:layout_marginEnd="12dp"
-            android:paddingTop="4dp"
-            android:paddingBottom="4dp"
+            android:layout_marginEnd="10dp"
             android:orientation="vertical">
 
           <TextView
@@ -97,44 +105,63 @@
               android:layout_width="wrap_content"
               android:layout_height="wrap_content"
               android:textColor="@color/title_color"
-              android:textSize="15.5sp"
+              android:textSize="17sp"
               android:textStyle="bold"
-              android:maxLines="1" />
+              android:maxLines="1"
+              android:ellipsize="end" />
 
           <TextView
               android:id="@+id/recent_read_page"
               android:layout_width="wrap_content"
               android:layout_height="wrap_content"
+              android:layout_marginTop="2dp"
               android:textColor="@color/sura_details_color"
-              android:textSize="12sp"
-              android:maxLines="1" />
+              android:textSize="12.5sp"
+              android:maxLines="1"
+              android:ellipsize="end" />
         </LinearLayout>
 
-        <FrameLayout
-            android:layout_width="42dp"
-            android:layout_height="48dp"
-            android:background="@drawable/bg_recent_chevron_strip">
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:gravity="center_horizontal">
 
           <TextView
+              android:id="@+id/recent_read_badge"
               android:layout_width="wrap_content"
               android:layout_height="wrap_content"
-              android:layout_gravity="center"
-              android:text="@string/recent_chevron_symbol"
-              android:textColor="#FF28C77E"
-              android:textSize="24sp"
+              android:background="@drawable/bg_recent_badge_mint"
+              android:paddingStart="11dp"
+              android:paddingEnd="11dp"
+              android:paddingTop="3dp"
+              android:paddingBottom="3dp"
+              android:textColor="#FF1FA868"
+              android:textSize="13sp"
               android:textStyle="bold" />
-        </FrameLayout>
+
+          <ProgressBar
+              android:id="@+id/recent_read_progress"
+              style="?android:attr/progressBarStyleHorizontal"
+              android:layout_width="58dp"
+              android:layout_height="4dp"
+              android:layout_marginTop="7dp"
+              android:max="604"
+              android:progress="1"
+              android:progressDrawable="@drawable/bg_recent_progress_bar" />
+        </LinearLayout>
       </LinearLayout>
     </LinearLayout>
 
+    <!-- Unified segmented pill tabs matching Nano Banana redesign -->
     <com.quran.labs.androidquran.view.SlidingTabLayout
         android:id="@+id/indicator"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingStart="12dp"
-        android:paddingEnd="12dp"
-        android:paddingTop="4dp"
-        android:paddingBottom="4dp" />
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp"
+        android:background="@drawable/bg_segmented_tab_track"
+        android:padding="4dp" />
   </LinearLayout>
 
   <com.quran.labs.androidquran.view.QuranViewPager

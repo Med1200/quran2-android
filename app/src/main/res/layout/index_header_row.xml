@@ -3,28 +3,36 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="38dp"
+    android:layout_height="40dp"
     android:paddingLeft="18dp"
     android:paddingRight="18dp"
+    android:paddingTop="6dp"
+    android:paddingBottom="2dp"
     android:orientation="horizontal"
-    android:background="@color/header_background">
+    android:background="@android:color/transparent">
 
-    <TextView
-        android:id="@+id/title"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center_vertical"
-        android:textColor="@color/header_text_color"
-        android:textSize="14.5sp"
-        android:textStyle="bold"
-        tools:text="جزء ١"/>
+  <TextView
+      android:id="@+id/title"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_gravity="center_vertical"
+      android:textColor="@color/header_text_color"
+      android:textSize="15sp"
+      android:textStyle="bold"
+      tools:text="الجزء ١" />
 
-    <TextView
-        android:id="@+id/pageNumber"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center_vertical"
-        android:textColor="@color/sura_details_color"
-        android:textSize="13sp"
-        tools:text="١"/>
+  <TextView
+      android:id="@+id/pageNumber"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_gravity="center_vertical"
+      android:background="@drawable/bg_juz_page_pill"
+      android:paddingStart="10dp"
+      android:paddingEnd="10dp"
+      android:paddingTop="3dp"
+      android:paddingBottom="3dp"
+      android:textColor="@color/sura_details_color"
+      android:textSize="12sp"
+      android:textStyle="bold"
+      tools:text="ص ١" />
 </com.quran.labs.androidquran.view.QuranHeaderView>

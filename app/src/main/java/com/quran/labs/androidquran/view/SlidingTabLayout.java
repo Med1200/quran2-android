@@ -183,16 +183,16 @@ public class SlidingTabLayout extends HorizontalScrollView {
   protected TextView createDefaultTabView(Context context) {
     TextView textView = new TextView(context);
     textView.setGravity(Gravity.CENTER);
-    textView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+    textView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
     textView.setTypeface(Typeface.DEFAULT_BOLD);
     textView.setSingleLine();
     textView.setTextColor(mUnselectedTabColor);
-    textView.setBackgroundResource(R.drawable.bg_tab_pill_unselected);
+    textView.setBackgroundResource(android.R.color.transparent);
     textView.setAllCaps(false);
 
     final float density = getResources().getDisplayMetrics().density;
-    int hPad = (int) (12 * density);
-    int vPad = (int) (9 * density);
+    int hPad = (int) (10 * density);
+    int vPad = (int) (10 * density);
     textView.setPadding(hPad, vPad, hPad, vPad);
 
     return textView;
@@ -203,8 +203,8 @@ public class SlidingTabLayout extends HorizontalScrollView {
     final View.OnClickListener tabClickListener = new TabClickListener();
 
     final DisplayMetrics metrics = getResources().getDisplayMetrics();
-    final int marginPx = (int) (4 * metrics.density);
-    final int sidePadPx = (int) (24 * metrics.density);
+    final int marginPx = (int) (2 * metrics.density);
+    final int sidePadPx = (int) (40 * metrics.density);
     final int tabs = adapter.getCount();
     final int availableWidth = Math.max(metrics.widthPixels - sidePadPx - (tabs * 2 * marginPx), tabs * 80);
     final int targetWidth = availableWidth / Math.max(1, tabs);
@@ -233,7 +233,7 @@ public class SlidingTabLayout extends HorizontalScrollView {
       tabView.setOnClickListener(tabClickListener);
 
       final LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-          targetWidth, ViewGroup.LayoutParams.WRAP_CONTENT);
+          targetWidth, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
       params.setMargins(marginPx, marginPx, marginPx, marginPx);
       mTabStrip.addView(tabView, params);
     }
@@ -323,7 +323,8 @@ public class SlidingTabLayout extends HorizontalScrollView {
       final View view = mTabStrip.getChildAt(i);
       final boolean isSelected = (i == selected);
       view.setBackgroundResource(isSelected ?
-          R.drawable.bg_tab_pill_selected : R.drawable.bg_tab_pill_unselected);
+          R.drawable.bg_segmented_tab_selected : android.R.color.transparent);
+      view.setElevation(isSelected ? 2f : 0f);
       if (view instanceof TextView) {
         TextView tv = (TextView) view;
         tv.setTextColor(isSelected ? mSelectedTabColor : mUnselectedTabColor);
