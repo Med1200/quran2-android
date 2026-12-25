@@ -146,13 +146,21 @@ class QariListWrapper(
         .fillMaxSize()
         .displayCutoutPadding()
     ) {
+      val isDark = androidx.compose.foundation.isSystemInDarkTheme()
+      val sheetBg = if (isDark) Color(0xFF111315) else Color(0xFFF4FAF7)
+      val searchBg = if (isDark) Color(0xFF1B1F23) else Color.White
+      val searchBorder = if (isDark) Color(0xFF264738) else Color(0xFFDDF3E8)
+      val accentEmerald = if (isDark) Color(0xFF5EE5A3) else Color(0xFF1FA868)
+      val backBadgeBg = if (isDark) Color(0xFF152B21) else Color(0xFFE3F9ED)
+      val handleColor = if (isDark) Color(0xFF2E4A3D) else Color(0xFFC8DDD2)
+
       BottomSheetScaffold(
         scaffoldState = state,
         sheetPeekHeight = 0.dp,
         sheetDragHandle = null,
-        sheetShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        sheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         containerColor = Color.Transparent,
-        sheetContainerColor = MaterialTheme.colorScheme.surface,
+        sheetContainerColor = sheetBg,
         sheetContentColor = MaterialTheme.colorScheme.contentColorFor(MaterialTheme.colorScheme.background),
         sheetContent = {
           Column(
@@ -160,19 +168,34 @@ class QariListWrapper(
               .fillMaxHeight()
               .imePadding()
           ) {
-            // Header row matching 00:19: circular back button + bold title
+            // Centered pill drag handle
+            Box(
+              modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 10.dp, bottom = 2.dp),
+              contentAlignment = Alignment.Center
+            ) {
+              Box(
+                modifier = Modifier
+                  .size(width = 40.dp, height = 4.dp)
+                  .clip(CircleShape)
+                  .background(handleColor)
+              )
+            }
+
+            // Header row: circular soft-mint back button + bold title
             Row(
               verticalAlignment = Alignment.CenterVertically,
               modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
               Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                  .size(38.dp)
+                  .size(40.dp)
                   .clip(CircleShape)
-                  .background(MaterialTheme.colorScheme.surfaceVariant)
+                  .background(backBadgeBg)
                   .clickable { closeDialog() }
               ) {
                 Icon(
@@ -193,44 +216,56 @@ class QariListWrapper(
               )
             }
 
-            // Borderless pill search bar matching 00:19
-            TextField(
-              value = searchQuery,
-              onValueChange = { searchQuery = it },
+            // Pill white search bar with soft-mint border matching Nano Banana mockup
+            androidx.compose.material3.Surface(
               modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 6.dp),
-              shape = RoundedCornerShape(24.dp),
-              colors = TextFieldDefaults.colors(
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                focusedIndicatorColor = Color.Transparent,
-                unfocusedIndicatorColor = Color.Transparent,
-                disabledIndicatorColor = Color.Transparent
-              ),
-              placeholder = {
-                Text(
-                  text = stringResource(R.string.qarilist_search_hint),
-                  color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-              },
-              leadingIcon = {
-                Icon(
-                  imageVector = QuranIcons.Search,
-                  contentDescription = null,
-                  tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-              },
-              trailingIcon = {
-                if (searchQuery.isNotEmpty()) {
-                  IconButton(onClick = { searchQuery = "" }) {
-                    Icon(imageVector = QuranIcons.Close, contentDescription = null)
+              shape = RoundedCornerShape(26.dp),
+              color = searchBg,
+              border = androidx.compose.foundation.BorderStroke(1.dp, searchBorder),
+              shadowElevation = 2.dp
+            ) {
+              TextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(26.dp),
+                colors = TextFieldDefaults.colors(
+                  focusedContainerColor = Color.Transparent,
+                  unfocusedContainerColor = Color.Transparent,
+                  disabledContainerColor = Color.Transparent,
+                  focusedIndicatorColor = Color.Transparent,
+                  unfocusedIndicatorColor = Color.Transparent,
+                  disabledIndicatorColor = Color.Transparent
+                ),
+                placeholder = {
+                  Text(
+                    text = stringResource(R.string.qarilist_search_hint),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                  )
+                },
+                leadingIcon = {
+                  Icon(
+                    imageVector = QuranIcons.Search,
+                    contentDescription = null,
+                    tint = accentEmerald
+                  )
+                },
+                trailingIcon = {
+                  if (searchQuery.isNotEmpty()) {
+                    IconButton(onClick = { searchQuery = "" }) {
+                      Icon(
+                        imageVector = QuranIcons.Close,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                      )
+                    }
                   }
-                }
-              },
-              singleLine = true
-            )
+                },
+                singleLine = true
+              )
+            }
 
             QariList(
               filteredQaris,

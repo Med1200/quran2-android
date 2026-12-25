@@ -5,6 +5,7 @@
   <string name="qarilist_qaris_with_downloads">قراء تم تحميلهم</string>
   <string name="qarilist_gapless">تلاوات متواصلة</string>
   <string name="qarilist_gapped">تلاوات غير متواصلة</string>
-  <string name="qarilist_selected">تم الإختيار</string>
+  <string name="qarilist_selected">تم الاختيار</string>
   <string name="qarilist_dismiss">رفض</string>
+  <string name="qarilist_search_hint">ابحث عن قارئ…</string>
 </resources>

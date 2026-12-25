@@ -1,0 +1,29 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+  <!-- Microphone capsule -->
+  <path
+      android:fillColor="@android:color/transparent"
+      android:strokeColor="#FF1FA868"
+      android:strokeWidth="1.75"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round"
+      android:pathData="M9.5,5.5A2.25,2.25 0,0 1,11.75 7.75V12A2.25,2.25 0,0 1,7.25 12V7.75A2.25,2.25 0,0 1,9.5 5.5Z" />
+  <!-- Microphone cradle and stand -->
+  <path
+      android:fillColor="@android:color/transparent"
+      android:strokeColor="#FF1FA868"
+      android:strokeWidth="1.7"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round"
+      android:pathData="M5,11.8A4.5,4.5 0,0 0,14 11.8M9.5,16.3V19.2M7.2,19.2H11.8" />
+  <!-- Soundwave bars -->
+  <path
+      android:fillColor="@android:color/transparent"
+      android:strokeColor="#FF1FA868"
+      android:strokeWidth="1.75"
+      android:strokeLineCap="round"
+      android:pathData="M16.5,8.2V14.8M19.2,9.8V13.2" />
+</vector>
