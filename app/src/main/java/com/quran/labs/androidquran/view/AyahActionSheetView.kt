@@ -125,9 +125,9 @@ class AyahActionSheetView @JvmOverloads constructor(
                       .padding(horizontal = 16.dp, vertical = 10.dp)
                   ) {
                     Surface(
-                      shape = RoundedCornerShape(6.dp),
-                      color = Color.Transparent,
-                      border = BorderStroke(1.dp, Color(0xFFD1D5DB))
+                      shape = RoundedCornerShape(8.dp),
+                      color = MaterialTheme.colorScheme.surfaceVariant,
+                      border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                     ) {
                       Text(
                         text = state.badgeText,

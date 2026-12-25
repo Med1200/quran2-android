@@ -8,18 +8,18 @@
   <color name="surface">#FFF6F6F8</color>
   <color name="mushaf_page_surface">#FFF9F7F8</color>
   <color name="card_surface">#FFFFFFFF</color>
-  <color name="pill_surface">#FFEAEAEA</color>
-  <color name="pill_stroke">#FFD8D8DC</color>
+  <color name="pill_surface">#FFE3F9ED</color>
+  <color name="pill_stroke">#FFBFEBD5</color>
   <color name="mint_glow_primary">#FF6CE5A8</color>
   <color name="mint_glow_halo">#446CE5A8</color>
   <color name="mint_border">#FF5CE19E</color>
-  <color name="mint_soft_bg">#FFE3FAEE</color>
+  <color name="mint_soft_bg">#FFE3F9ED</color>
   <color name="charcoal_cta">#FF111827</color>
 
   <color name="accent_navy_gold">#FF28C77E</color>
   <color name="page_background">#FFF9F7F8</color>
   <color name="secondary_dark_background">#FFFFFFFF</color>
-  <color name="header_background">#FFEFEFF2</color>
+  <color name="header_background">#FFE3F9ED</color>
   <color name="header_text_color">#FF111827</color>
   <color name="ripple_dark">#14000000</color>
   <color name="title_color">#FF111827</color>
@@ -29,17 +29,17 @@
   <color name="transparent_actionbar_color">#F2F9F7F8</color>
   <color name="panel_background_color">#FFFFFFFF</color>
   <color name="translation_hdr_color">#FF6B7280</color>
-  <color name="translation_sura_header">#FFF3F4F6</color>
-  <color name="translation_sura_header_night">#FF272A2E</color>
+  <color name="translation_sura_header">#FFE3F9ED</color>
+  <color name="translation_sura_header_night">#FF152B21</color>
   <color name="translation_verse_text_color">#FF6B7280</color>
-  <color name="translation_verse_background_color">#FFF6F6F8</color>
-  <color name="translation_verse_background_night_color">#FF1F2327</color>
+  <color name="translation_verse_background_color">#FFF1FBF6</color>
+  <color name="translation_verse_background_night_color">#FF152B21</color>
   <color name="translation_text_color">#FF1F2937</color>
   <color name="translation_footnote_color">#FF9CA3AF</color>
-  <color name="translation_divider_color">#FFEAECEF</color>
+  <color name="translation_divider_color">#FFDDF2E7</color>
 
-  <color name="translation_ayah_selected_color">#FFEBEAED</color>
-  <color name="translation_ayah_selected_color_night">#FF2A2E33</color>
+  <color name="translation_ayah_selected_color">#FFDDF7EA</color>
+  <color name="translation_ayah_selected_color_night">#FF1E3A2C</color>
   <color name="overlay_text_color">#FF1F2328</color>
   <color name="inactive">#FF9CA3AF</color>
   <color name="selection_highlight">#509CA3AF</color>
