@@ -32,8 +32,8 @@ class SuraHeaderDrawer(@DrawableRes val headerResource: Int,
         }
 
         val intrinsicWidth = image.drawable.intrinsicWidth
-        val left = intrinsicWidth * 0.025f
-        val height = intrinsicWidth * 0.1f
+        val left = intrinsicWidth * 0.012f
+        val height = intrinsicWidth * 0.126f
         val top = it.y - height / 2
         bounds.set(left,
             top,

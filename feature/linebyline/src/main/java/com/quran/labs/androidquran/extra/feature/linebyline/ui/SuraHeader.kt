@@ -24,7 +24,7 @@ fun SuraHeader(
   Canvas(modifier = Modifier.fillMaxSize()) {
     val lastLineIndex = 14
     val lineHeight = this.size.width * lineRatio
-    val width = ((this.size.width * 1038) / 1080).toInt()
+    val width = ((this.size.width * 1054) / 1080).toInt()
     val height = (width * image.height) / image.width
 
     val xOffset = ((centerX * this.size.width) - (width / 2)).toInt()
