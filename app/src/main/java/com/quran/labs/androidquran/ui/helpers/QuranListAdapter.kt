@@ -149,12 +149,23 @@ class QuranListAdapter(
           )
           image.visibility = View.VISIBLE
           number.visibility = View.GONE
+          suraCalligraphy?.visibility = View.GONE
         }
         item.imageResource == null -> {
           number.visibility = View.VISIBLE
           image.visibility = View.GONE
+          val tf = com.quran.labs.androidquran.ui.util.SuraCalligraphyUtil.typeface(context)
+          if (tf != null && item.sura in 1..114 && suraCalligraphy != null) {
+            suraCalligraphy.typeface = tf
+            suraCalligraphy.text = com.quran.labs.androidquran.ui.util.SuraCalligraphyUtil.suraGlyph(item.sura)
+            suraCalligraphy.visibility = View.VISIBLE
+            pageNumber.visibility = View.GONE
+          } else {
+            suraCalligraphy?.visibility = View.GONE
+          }
         }
         else -> {
+          suraCalligraphy?.visibility = View.GONE
           image.setImageResource(item.imageResource)
           if (item.imageFilterColorResource == null) {
             image.colorFilter = null
@@ -205,7 +216,12 @@ class QuranListAdapter(
       holder.pageNumber.visibility = View.GONE
     } else {
       holder.pageNumber.visibility = View.VISIBLE
-      holder.pageNumber.text = QuranUtils.getLocalizedNumber(item.page)
+      val bookmark = item.bookmark
+      holder.pageNumber.text = if (bookmark != null && bookmark.sura != null && bookmark.ayah != null) {
+        "${QuranUtils.getLocalizedNumber(bookmark.sura!!)}:${QuranUtils.getLocalizedNumber(bookmark.ayah!!)}"
+      } else {
+        QuranUtils.getLocalizedNumber(item.page)
+      }
     }
     holder.setChecked(isItemChecked(pos))
     holder.setEnabled(isEnabled(pos))
@@ -245,6 +261,7 @@ class QuranListAdapter(
     val image: ImageView = itemView.findViewById(R.id.rowIcon)
     val tags: TagsViewGroup = itemView.findViewById(R.id.tags)
     val date: TextView? = itemView.findViewById(R.id.show_date)
+    val suraCalligraphy: TextView? = itemView.findViewById(R.id.suraCalligraphy)
   }
 
   interface QuranTouchListener {

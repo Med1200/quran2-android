@@ -1,24 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <color name="toolbar">@color/surface</color>
-  <color name="toolbar_text">#ffffffff</color>
-  <color name="toolbar_icon_tint">#ffffffff</color>
-  <color name="accent_navy_gold">#ffe2af56</color>
-  <color name="header_background">#ff424242</color>
-  <color name="header_text_color">@color/sura_number_color</color>
-  <color name="sura_number_color">#7fffffff</color>
-  <color name="surface">#ff212121</color>
-  <color name="secondary_dark_background">#ff303030</color>
-  <color name="ripple_dark">#33ffffff</color>
-  <color name="title_color">#ffffffff</color>
-  <color name="sura_details_color">#b2ffffff</color>
-  <color name="toolbar_secondary_text">#ffffffff</color>
-  <color name="panel_background_color">#ff212121</color>
-  <color name="icon_tint">#ffffffff</color>
-  <color name="download_button_background">#ff556f79</color>
+  <color name="toolbar">#FF141619</color>
+  <color name="toolbar_text">#FFF3F4F6</color>
+  <color name="toolbar_icon_tint">#FFF3F4F6</color>
+  <color name="toolbar_secondary_text">#FF9CA3AF</color>
 
-  <color name="default_text">#ffffffff</color>
+  <color name="surface">#FF111315</color>
+  <color name="mushaf_page_surface">#FF141619</color>
+  <color name="card_surface">#FF1C1F24</color>
+  <color name="pill_surface">#FF252930</color>
+  <color name="pill_stroke">#FF373C45</color>
+  <color name="mint_glow_primary">#FF5CE19E</color>
+  <color name="mint_glow_halo">#445CE19E</color>
+  <color name="mint_border">#FF34D399</color>
+  <color name="mint_soft_bg">#FF0A3625</color>
+  <color name="charcoal_cta">#FFF3F4F6</color>
 
-  <color name="text_primary">#ffffffff</color>
-  <color name="text_hint_color">#80ffffff</color>
+  <color name="accent_navy_gold">#FF5CE19E</color>
+  <color name="header_background">#FF1F2328</color>
+  <color name="header_text_color">#FFE5E7EB</color>
+  <color name="sura_number_color">#FFE5E7EB</color>
+  <color name="secondary_dark_background">#FF1C1F24</color>
+  <color name="ripple_dark">#26FFFFFF</color>
+  <color name="title_color">#FFF9FAFB</color>
+  <color name="sura_details_color">#FF9CA3AF</color>
+  <color name="panel_background_color">#FF1A1D21</color>
+  <color name="icon_tint">#FFF3F4F6</color>
+  <color name="download_button_background">#FF0A3625</color>
+  <color name="overlay_panel">#F51A1D21</color>
+
+  <color name="default_text">#FFF3F4F6</color>
+  <color name="text_primary">#FFF3F4F6</color>
+  <color name="text_hint_color">#FF9CA3AF</color>
 </resources>

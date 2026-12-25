@@ -320,5 +320,8 @@
     القادمة، هل ترغب في نقل البيانات على أية حال؟
   </string>
   <string name="comma">"،"</string>
+  <string name="audio_playback_settings_title">إعدادات التشغيل الصوتي</string>
+  <string name="play_recitation_cta">▶   تشغيل التلاوة</string>
+  <string name="ayah_sheet_tafsir">تفسير</string>
 
 </resources>

@@ -133,12 +133,14 @@ class AudioBarPresenter @Inject constructor(
 
           PlaybackStatus.PLAYING -> AudioBarState.Playing(
             audioStatus.audioRequest.repeatInfo,
-            audioStatus.audioRequest.playbackSpeed
+            audioStatus.audioRequest.playbackSpeed,
+            qari.nameResource
           )
 
           PlaybackStatus.PAUSED -> AudioBarState.Paused(
             audioStatus.audioRequest.repeatInfo,
-            audioStatus.audioRequest.playbackSpeed
+            audioStatus.audioRequest.playbackSpeed,
+            qari.nameResource
           )
         }
       }
@@ -227,7 +229,8 @@ class AudioBarPresenter @Inject constructor(
         if (audioStatus is AudioStatus.Playback) {
           internalAudioBarFlow.value = AudioBarState.Paused(
             audioStatus.audioRequest.repeatInfo,
-            audioStatus.audioRequest.playbackSpeed
+            audioStatus.audioRequest.playbackSpeed,
+            currentQariManager.currentQari().nameResource
           )
         }
       }

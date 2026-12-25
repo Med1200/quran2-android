@@ -2,23 +2,30 @@ package com.quran.mobile.feature.qarilist
 
 import android.content.Context
 import android.widget.FrameLayout
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.displayCutoutPadding
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.material3.rememberStandardBottomSheetState
@@ -31,12 +38,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.quran.data.model.SuraAyah
 import com.quran.labs.androidquran.common.audio.model.QariItem
 import com.quran.labs.androidquran.common.audio.repository.CurrentQariManager
@@ -56,7 +67,7 @@ class QariListWrapper(
   context: Context,
   private val startAyah: SuraAyah,
   private val endAyah: SuraAyah,
-): FrameLayout(context) {
+) : FrameLayout(context) {
 
   @Inject
   lateinit var qariListPresenter: QariListPresenter
@@ -119,15 +130,16 @@ class QariListWrapper(
       }
     }
 
-    Box(modifier = Modifier
-      .fillMaxSize()
-      .displayCutoutPadding()
+    Box(
+      modifier = Modifier
+        .fillMaxSize()
+        .displayCutoutPadding()
     ) {
       BottomSheetScaffold(
         scaffoldState = state,
         sheetPeekHeight = 0.dp,
         sheetDragHandle = null,
-        sheetShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
+        sheetShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         containerColor = Color.Transparent,
         sheetContainerColor = MaterialTheme.colorScheme.surface,
         sheetContentColor = MaterialTheme.colorScheme.contentColorFor(MaterialTheme.colorScheme.background),
@@ -137,32 +149,67 @@ class QariListWrapper(
               .fillMaxHeight()
               .imePadding()
           ) {
-            TopAppBar(
-              title = {
-                Text(
-                  stringResource(R.string.qarilist_select_qari),
-                  style = MaterialTheme.typography.titleLarge
+            // Header row matching 00:19: circular back button + bold title
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp)
+            ) {
+              Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                  .size(38.dp)
+                  .clip(CircleShape)
+                  .background(MaterialTheme.colorScheme.surfaceVariant)
+                  .clickable { closeDialog() }
+              ) {
+                Icon(
+                  imageVector = QuranIcons.ArrowBack,
+                  contentDescription = stringResource(R.string.qarilist_dismiss),
+                  tint = MaterialTheme.colorScheme.onSurface,
+                  modifier = Modifier.size(20.dp)
                 )
-              },
-              navigationIcon = {
-                IconButton(onClick = { closeDialog() }) {
-                  Icon(
-                    imageVector = QuranIcons.Close,
-                    contentDescription = stringResource(R.string.qarilist_dismiss)
-                  )
-                }
               }
-            )
 
-            OutlinedTextField(
+              Spacer(modifier = Modifier.width(12.dp))
+
+              Text(
+                text = stringResource(R.string.qarilist_select_qari),
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+              )
+            }
+
+            // Borderless pill search bar matching 00:19
+            TextField(
               value = searchQuery,
               onValueChange = { searchQuery = it },
               modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-              placeholder = { Text(stringResource(R.string.qarilist_search_hint)) },
+                .padding(horizontal = 16.dp, vertical = 6.dp),
+              shape = RoundedCornerShape(24.dp),
+              colors = TextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+                disabledIndicatorColor = Color.Transparent
+              ),
+              placeholder = {
+                Text(
+                  text = stringResource(R.string.qarilist_search_hint),
+                  color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+              },
               leadingIcon = {
-                Icon(imageVector = QuranIcons.Search, contentDescription = null)
+                Icon(
+                  imageVector = QuranIcons.Search,
+                  contentDescription = null,
+                  tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
               },
               trailingIcon = {
                 if (searchQuery.isNotEmpty()) {
@@ -186,7 +233,6 @@ class QariListWrapper(
         val hasExpanded = remember { mutableStateOf(false) }
 
         LaunchedEffect(Unit) {
-          // delay so sheet animates smoothly, otherwise it just snaps open
           delay(50)
           state.bottomSheetState.expand()
           hasExpanded.value = true

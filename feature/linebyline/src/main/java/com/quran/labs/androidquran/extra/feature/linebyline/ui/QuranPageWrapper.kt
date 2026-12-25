@@ -47,60 +47,26 @@ fun QuranPageWrapper(
 
   val isNightMode = displaySettings.isNightMode
   val overlayColor = if (isNightMode) {
-    Color(0x84, 0x8A, 0x91)
+    Color(0xD1, 0xD5, 0xDB)
   } else {
-    Color(0x68, 0x6E, 0x7D)
+    Color(0x1F, 0x23, 0x28)
   }
 
   val (headerColor, ringColor, innerColor, textColor) =
-    if (pageInfo.pageType.contains("1439")) {
-      if (isNightMode) {
-        listOf(
-          // header color
-          Color(0x73, 0xaf, 0xfa),
-          // ring color
-          Color(0x73, 0xaf, 0xfa),
-          // inner color
-          Color(0x17, 0x25, 0x54),
-          // text color
-          Color(0x73, 0xaf, 0xfa)
-        )
-      } else {
-        listOf(
-          // header color
-          Color(0x25, 0x63, 0xeb),
-          // ring color
-          Color(0x25, 0x63, 0xeb),
-          // inner color
-          Color(0xef, 0xf6, 0xff),
-          // text color
-          Color(0x1d, 0x4e, 0xd8)
-        )
-      }
+    if (isNightMode) {
+      listOf(
+        Color(0xE5, 0xE7, 0xEB),
+        Color(0xD1, 0xD5, 0xDB),
+        Color(0x1A, 0x1D, 0x21),
+        Color(0xF3, 0xF4, 0xF6)
+      )
     } else {
-      if (isNightMode) {
-        listOf(
-          // header color
-          Color(0x04, 0x78, 0x57),
-          // ring color
-          Color(0x04, 0x78, 0x57),
-          // inner color
-          Color(0x02, 0x2c, 0x22),
-          // text color
-          Color(0x34, 0xd3, 0x99)
-        )
-      } else {
-        listOf(
-          // header color
-          Color(0x04, 0x78, 0x57),
-          // ring color
-          Color(0x04, 0x78, 0x57),
-          // inner color
-          Color(0xec, 0xfd, 0xf5),
-          // text color
-          Color(0x04, 0x78, 0x57)
-        )
-      }
+      listOf(
+        Color(0x14, 0x18, 0x1F),
+        Color(0x1F, 0x23, 0x28),
+        Color(0xF9, 0xF7, 0xF8),
+        Color(0x11, 0x18, 0x27)
+      )
     }
 
   val ratio = (pageContentType as PageContentType.Line).ratio

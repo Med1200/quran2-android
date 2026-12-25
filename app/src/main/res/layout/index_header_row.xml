@@ -3,11 +3,11 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="48dp"
-    android:paddingLeft="16dp"
-    android:paddingRight="16dp"
+    android:layout_height="38dp"
+    android:paddingLeft="18dp"
+    android:paddingRight="18dp"
     android:orientation="horizontal"
-    android:background="@drawable/list_header_background">
+    android:background="@color/header_background">
 
     <TextView
         android:id="@+id/title"
@@ -15,15 +15,16 @@
         android:layout_height="wrap_content"
         android:layout_gravity="center_vertical"
         android:textColor="@color/header_text_color"
-        android:textSize="16sp"
-        tools:text="Juz' 1"/>
+        android:textSize="14.5sp"
+        android:textStyle="bold"
+        tools:text="جزء ١"/>
 
     <TextView
         android:id="@+id/pageNumber"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center_vertical"
-        android:textColor="@color/sura_number_color"
-        android:textSize="16sp"
-        tools:text="1"/>
+        android:textColor="@color/sura_details_color"
+        android:textSize="13sp"
+        tools:text="١"/>
 </com.quran.labs.androidquran.view.QuranHeaderView>

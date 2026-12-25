@@ -21,7 +21,10 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.FrameLayout
+import android.widget.ImageButton
+import android.widget.TextView
 import android.widget.Toast
+import android.content.res.ColorStateList
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
@@ -30,15 +33,19 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SearchView
 import androidx.appcompat.widget.Toolbar
 import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.updatePadding
+import androidx.core.widget.ImageViewCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.quran.labs.androidquran.ui.util.SuraCalligraphyUtil
+import com.quran.labs.androidquran.view.AyahActionSheetView
 import androidx.viewpager.widget.NonRestoringViewPager
 import androidx.viewpager.widget.ViewPager
 import androidx.viewpager.widget.ViewPager.OnPageChangeListener
@@ -196,6 +203,12 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
   private lateinit var translationsSpinner: QuranSpinner
   private lateinit var overlay: FrameLayout
   private lateinit var toolBarArea: View
+  private lateinit var appCompatToolbar: Toolbar
+  private lateinit var tarteelTopBar: View
+  private lateinit var topSuraCalligraphy: TextView
+  private lateinit var topPageMetadata: TextView
+  private lateinit var topBookmarkButton: ImageButton
+  private lateinit var ayahActionSheet: AyahActionSheetView
 
   private var requestPermissionLauncher: ActivityResultLauncher<String>? = null
 
@@ -456,10 +469,39 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     }
 
     val toolbar = findViewById<Toolbar>(R.id.toolbar)
+    appCompatToolbar = toolbar
     setSupportActionBar(toolbar)
 
     supportActionBar?.setDisplayShowHomeEnabled(true)
     supportActionBar?.setDisplayHomeAsUpEnabled(true)
+
+    tarteelTopBar = findViewById(R.id.tarteel_top_bar)
+    topSuraCalligraphy = findViewById(R.id.top_sura_calligraphy)
+    topPageMetadata = findViewById(R.id.top_page_metadata)
+    topBookmarkButton = findViewById(R.id.btn_top_bookmark)
+    ayahActionSheet = findViewById(R.id.ayah_action_sheet)
+
+    findViewById<View>(R.id.btn_top_index).setOnClickListener {
+      openIndexScreen()
+    }
+    findViewById<View>(R.id.top_sura_pill).setOnClickListener {
+      openIndexScreen()
+    }
+    topBookmarkButton.setOnClickListener {
+      togglePageBookmark(currentPage)
+    }
+    findViewById<View>(R.id.btn_top_search).setOnClickListener {
+      startActivity(Intent(this, SearchActivity::class.java))
+    }
+    findViewById<View>(R.id.btn_top_settings).setOnClickListener {
+      startActivity(Intent(this, QuranPreferenceActivity::class.java))
+    }
+
+    ayahActionSheet.onDismiss = { endAyahMode() }
+    ayahActionSheet.onActionSelected = { actionId -> handleAyahActionSelection(actionId) }
+
+    audioStatusBar.onToggleReadingMode = { toggleReadingTranslationMode() }
+    audioStatusBar.onToggleNightMode = { toggleQuickNightMode() }
 
     initAyahActionPanel()
 
@@ -734,6 +776,9 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
       // continue to snap back to the page when the playback ayah changes
       ensurePage(suraAyah.sura, suraAyah.ayah)
     }
+    if (!showingTranslation) {
+      updateTopSuraPill(currentPage, suraAyah ?: selectionStart)
+    }
   }
 
   private fun onAyahSelectionChanged(ayahSelection: AyahSelection) {
@@ -747,7 +792,42 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
       val startPosition = startPosition(ayahSelection)
       updateLocalTranslations(startPosition)
       onClearAyahModeBackCallback.isEnabled = selectionStart != null
+      if (startPosition != null) {
+        updateTopSuraPill(currentPage, startPosition)
+        val showSheet = currentSelection !is SelectionIndicator.None &&
+          currentSelection !is SelectionIndicator.ScrollOnly
+        if (showSheet) {
+          val suraName = quranDisplayData.getSuraName(this, startPosition.sura, false)
+          val locSura = QuranUtils.getLocalizedNumber(startPosition.sura)
+          val locAyah = QuranUtils.getLocalizedNumber(startPosition.ayah)
+          val badge = "$locSura:$locAyah"
+          val title = if (QuranUtils.isRtl()) {
+            "- الآية $locAyah $suraName"
+          } else {
+            "$suraName - $locAyah"
+          }
+          ayahActionSheet.sheetData = AyahActionSheetView.SheetData(
+            visible = true,
+            badgeText = badge,
+            titleText = title,
+            isBookmarked = ayahActionSheet.sheetData.isBookmarked
+          )
+          scope.launch {
+            val allBookmarks = bookmarksDao.bookmarks()
+            val isBookmarked = allBookmarks.any {
+              it.sura == startPosition.sura && it.ayah == startPosition.ayah
+            }
+            if (selectionStart == startPosition && ayahActionSheet.sheetData.visible) {
+              ayahActionSheet.sheetData = ayahActionSheet.sheetData.copy(isBookmarked = isBookmarked)
+            }
+          }
+        } else {
+          ayahActionSheet.sheetData = ayahActionSheet.sheetData.copy(visible = false)
+        }
+      }
     } else {
+      ayahActionSheet.sheetData = AyahActionSheetView.SheetData(visible = false)
+      updateTopSuraPill(currentPage, null)
       endAyahMode()
       onClearAyahModeBackCallback.isEnabled = false
     }
@@ -1299,8 +1379,84 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     dialog.show(fm, AddTagDialog.TAG)
   }
 
+  private fun openIndexScreen() {
+    val intent = Intent(this, QuranActivity::class.java).apply {
+      addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+    }
+    startActivity(intent)
+  }
+
+  private fun toggleReadingTranslationMode() {
+    if (showingTranslation) {
+      switchToQuran()
+    } else if (translations != null) {
+      quranEventLogger.switchToTranslationMode(translations!!.size)
+      switchToTranslation()
+    } else {
+      startTranslationManager()
+    }
+  }
+
+  private fun toggleQuickNightMode() {
+    val prefs = PreferenceManager.getDefaultSharedPreferences(this)
+    val nextNightMode = !prefs.getBoolean(Constants.PREF_NIGHT_MODE, false)
+    prefs.edit().putBoolean(Constants.PREF_NIGHT_MODE, nextNightMode).apply()
+    supportInvalidateOptionsMenu()
+    refreshQuranPages()
+  }
+
+  private fun computeHizbForPage(page: Int): Int {
+    val quarters = quranInfo.quarters
+    var matchedQuarter = 0
+    for (idx in quarters.indices) {
+      val q = quarters[idx]
+      val qPage = quranInfo.getPageFromSuraAyah(q.sura, q.ayah)
+      if (qPage in 1..page) {
+        matchedQuarter = idx
+      } else if (qPage > page) {
+        break
+      }
+    }
+    return (matchedQuarter / 4) + 1
+  }
+
+  private fun updateTopSuraPill(page: Int, activeAyah: SuraAyah? = selectionStart) {
+    if (!::topSuraCalligraphy.isInitialized || page < 1) return
+    val suraNum = quranDisplayData.safelyGetSuraOnPage(page)
+    val tf = SuraCalligraphyUtil.typeface(this)
+    if (tf != null && suraNum in 1..114) {
+      topSuraCalligraphy.typeface = tf
+      topSuraCalligraphy.text = SuraCalligraphyUtil.suraGlyph(suraNum)
+    } else {
+      topSuraCalligraphy.typeface = android.graphics.Typeface.DEFAULT_BOLD
+      topSuraCalligraphy.text = quranDisplayData.getSuraNameFromPage(this, page, true)
+    }
+
+    val pStr = QuranUtils.getLocalizedNumber(page)
+    val jStr = QuranUtils.getLocalizedNumber(quranInfo.getJuzForDisplayFromPage(page))
+    val hStr = QuranUtils.getLocalizedNumber(computeHizbForPage(page))
+    val baseMeta = if (QuranUtils.isRtl()) {
+      "صفحة $pStr | جزء $jStr | حزب $hStr"
+    } else {
+      "${quranDisplayData.getPageSubtitle(this, page)} | Hizb $hStr"
+    }
+    val ayahSuffix = if (activeAyah != null) {
+      " | ${QuranUtils.getLocalizedNumber(activeAyah.sura)}:${QuranUtils.getLocalizedNumber(activeAyah.ayah)}"
+    } else {
+      ""
+    }
+    topPageMetadata.text = baseMeta + ayahSuffix
+  }
+
   private fun updateActionBarTitle(page: Int) {
     val sura = quranDisplayData.getSuraNameFromPage(this, page, true)
+    if (::appCompatToolbar.isInitialized) {
+      appCompatToolbar.visibility = View.GONE
+      tarteelTopBar.visibility = View.VISIBLE
+    }
+    if (page >= 1) {
+      updateTopSuraPill(page)
+    }
     val actionBar = supportActionBar
     if (actionBar != null) {
       translationsSpinner.visibility = View.GONE
@@ -1327,6 +1483,10 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
       val page = currentPage
       updateActionBarTitle(page)
       return
+    }
+    if (::appCompatToolbar.isInitialized) {
+      tarteelTopBar.visibility = View.GONE
+      appCompatToolbar.visibility = View.VISIBLE
     }
 
     if (translationsSpinnerAdapter == null) {
@@ -1454,6 +1614,14 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
   }
 
   private fun refreshBookmarksMenu(isBookmarked: Boolean) {
+    if (::topBookmarkButton.isInitialized) {
+      val tintColor = if (isBookmarked) {
+        ContextCompat.getColor(this, R.color.accent_navy_gold)
+      } else {
+        0xFFA8A8AD.toInt()
+      }
+      ImageViewCompat.setImageTintList(topBookmarkButton, ColorStateList.valueOf(tintColor))
+    }
     val menuItem = bookmarksMenuItem
     if (menuItem != null) {
       menuItem.setIcon(if (isBookmarked) com.quran.labs.androidquran.common.toolbar.R.drawable.ic_favorite else com.quran.labs.androidquran.common.toolbar.R.drawable.ic_not_favorite)
@@ -1733,6 +1901,9 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     get() = audioStatusRepositoryBridge.audioRequest()
 
   fun endAyahMode() {
+    if (::ayahActionSheet.isInitialized) {
+      ayahActionSheet.sheetData = AyahActionSheetView.SheetData(visible = false)
+    }
     readingEventPresenterBridge.clearSelectedAyah()
     slidingPanel.collapsePane()
   }
@@ -1756,52 +1927,55 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     }
   }
 
+  private fun handleAyahActionSelection(itemId: Int): Boolean {
+    var sliderPage = -1
+    val currentSelection = readingEventPresenter.currentAyahSelection()
+    val startSuraAyah = currentSelection.startSuraAyah()
+    val endSuraAyah = currentSelection.endSuraAyah()
+    if (startSuraAyah == null || endSuraAyah == null) {
+      return false
+    }
+
+    if (itemId == com.quran.labs.androidquran.common.toolbar.R.id.cab_bookmark_ayah) {
+      val startPage =
+        quranInfo.getPageFromSuraAyah(startSuraAyah.sura, startSuraAyah.ayah)
+      toggleAyahBookmark(startSuraAyah, startPage)
+    } else if (itemId == com.quran.labs.androidquran.common.toolbar.R.id.cab_tag_ayah) {
+      sliderPage = slidingPagerAdapter.getPagePosition(SlidingPagerAdapter.TAG_PAGE)
+    } else if (itemId == com.quran.labs.androidquran.common.toolbar.R.id.cab_translate_ayah) {
+      sliderPage =
+        slidingPagerAdapter.getPagePosition(SlidingPagerAdapter.TRANSLATION_PAGE)
+    } else if (itemId == com.quran.labs.androidquran.common.toolbar.R.id.cab_play_from_here) {
+      quranEventLogger.logAudioPlayback(
+        QuranEventLogger.AudioPlaybackSource.AYAH,
+        currentQariItem(), isDualPages, showingTranslation, isSplitScreen
+      )
+      playFromAyah(startSuraAyah.sura, startSuraAyah.ayah)
+      toggleActionBarVisibility(true)
+    } else if (itemId == com.quran.labs.androidquran.common.toolbar.R.id.cab_recite_from_here) {
+      onEndSessionBackCallback.isEnabled = true
+      pagerActivityRecitationPresenter.onRecitationPressed()
+    } else if (itemId == com.quran.labs.androidquran.common.toolbar.R.id.cab_share_ayah_link) {
+      shareAyahLink(startSuraAyah, endSuraAyah)
+    } else if (itemId == com.quran.labs.androidquran.common.toolbar.R.id.cab_share_ayah_text) {
+      shareAyah(startSuraAyah, endSuraAyah, false)
+    } else if (itemId == com.quran.labs.androidquran.common.toolbar.R.id.cab_copy_ayah) {
+      shareAyah(startSuraAyah, endSuraAyah, true)
+    } else {
+      return false
+    }
+
+    if (sliderPage < 0) {
+      endAyahMode()
+    } else {
+      showSlider(sliderPage)
+    }
+    return true
+  }
+
   private inner class AyahMenuItemSelectionHandler : MenuItem.OnMenuItemClickListener {
     override fun onMenuItemClick(item: MenuItem): Boolean {
-      var sliderPage = -1
-      val currentSelection = readingEventPresenter.currentAyahSelection()
-      val startSuraAyah = currentSelection.startSuraAyah()
-      val endSuraAyah = currentSelection.endSuraAyah()
-      if (startSuraAyah == null || endSuraAyah == null) {
-        return false
-      }
-
-      val itemId = item.itemId
-      if (itemId == com.quran.labs.androidquran.common.toolbar.R.id.cab_bookmark_ayah) {
-        val startPage =
-          quranInfo.getPageFromSuraAyah(startSuraAyah.sura, startSuraAyah.ayah)
-        toggleAyahBookmark(startSuraAyah, startPage)
-      } else if (itemId == com.quran.labs.androidquran.common.toolbar.R.id.cab_tag_ayah) {
-        sliderPage = slidingPagerAdapter.getPagePosition(SlidingPagerAdapter.TAG_PAGE)
-      } else if (itemId == com.quran.labs.androidquran.common.toolbar.R.id.cab_translate_ayah) {
-        sliderPage =
-          slidingPagerAdapter.getPagePosition(SlidingPagerAdapter.TRANSLATION_PAGE)
-      } else if (itemId == com.quran.labs.androidquran.common.toolbar.R.id.cab_play_from_here) {
-        quranEventLogger.logAudioPlayback(
-          QuranEventLogger.AudioPlaybackSource.AYAH,
-          currentQariItem(), isDualPages, showingTranslation, isSplitScreen
-        )
-        playFromAyah(startSuraAyah.sura, startSuraAyah.ayah)
-        toggleActionBarVisibility(true)
-      } else if (itemId == com.quran.labs.androidquran.common.toolbar.R.id.cab_recite_from_here) {
-        onEndSessionBackCallback.isEnabled = true
-        pagerActivityRecitationPresenter.onRecitationPressed()
-      } else if (itemId == com.quran.labs.androidquran.common.toolbar.R.id.cab_share_ayah_link) {
-        shareAyahLink(startSuraAyah, endSuraAyah)
-      } else if (itemId == com.quran.labs.androidquran.common.toolbar.R.id.cab_share_ayah_text) {
-        shareAyah(startSuraAyah, endSuraAyah, false)
-      } else if (itemId == com.quran.labs.androidquran.common.toolbar.R.id.cab_copy_ayah) {
-        shareAyah(startSuraAyah, endSuraAyah, true)
-      } else {
-        return false
-      }
-
-      if (sliderPage < 0) {
-        endAyahMode()
-      } else {
-        showSlider(sliderPage)
-      }
-      return true
+      return handleAyahActionSelection(item.itemId)
     }
   }
 
@@ -1856,6 +2030,9 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
   }
 
   private fun showSlider(sliderPage: Int) {
+    if (::ayahActionSheet.isInitialized) {
+      ayahActionSheet.sheetData = ayahActionSheet.sheetData.copy(visible = false)
+    }
     readingEventPresenterBridge.clearMenuForSelection()
     slidingPager.currentItem = sliderPage
     slidingPanel.showPane()
@@ -1872,6 +2049,9 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     val start = selectionStart
     if (start != null && start == suraAyah) {
       ayahToolBar.setBookmarked(bookmarked)
+      if (::ayahActionSheet.isInitialized && ayahActionSheet.sheetData.visible) {
+        ayahActionSheet.sheetData = ayahActionSheet.sheetData.copy(isBookmarked = bookmarked)
+      }
     }
   }
 

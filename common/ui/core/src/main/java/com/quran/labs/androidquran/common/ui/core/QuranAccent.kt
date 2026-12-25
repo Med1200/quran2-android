@@ -21,14 +21,17 @@ data class QuranAccent(
 ) {
 
   companion object {
-    // keep in sync with accent_navy_gold, which xml views take through ?attr/quranAccent
-    val NavyGold = QuranAccent(
-      light = Color(0xFF1F6FB2),
-      dark = Color(0xFFE2AF56),
-      onDark = Color(0xFF000A3D)
+    val MintEmerald = QuranAccent(
+      light = Color(0xFF28C77E),
+      dark = Color(0xFF5EE5A3),
+      onLight = Color.White,
+      onDark = Color(0xFF052E1C)
     )
 
+    // keep in sync with accent_navy_gold, which xml views take through ?attr/quranAccent
+    val NavyGold = MintEmerald
+
     /** The accent [QuranTheme] uses. */
-    var current: QuranAccent by mutableStateOf(NavyGold)
+    var current: QuranAccent by mutableStateOf(MintEmerald)
   }
 }

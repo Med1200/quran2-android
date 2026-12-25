@@ -95,8 +95,8 @@ object QuranDataModule {
   @ElementsIntoSet
   fun provideImageDrawHelpers(): Set<ImageDrawHelper> {
     return setOf(
-      AyahMarkerDrawer(AyahMarkerDrawable(0x79004d40, 0x79e0f2f1)),
-      SuraHeaderDrawer(drawingR.drawable.chapter_hdr, 0xff004d40.toInt())
+      AyahMarkerDrawer(AyahMarkerDrawable(0xCC1F2328.toInt(), 0xCCF9F7F8.toInt())),
+      SuraHeaderDrawer(drawingR.drawable.chapter_hdr, 0xff14181f.toInt())
     )
   }
 

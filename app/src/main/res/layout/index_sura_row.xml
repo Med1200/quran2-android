@@ -4,83 +4,111 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:minHeight="72dp"
-    android:paddingLeft="16dp"
-    android:paddingRight="16dp"
-    android:background="@drawable/quran_row_background"
-    android:orientation="horizontal"
-    >
-
-  <TextView
-      android:id="@+id/suraNumber"
-      android:layout_width="56dp"
-      android:layout_height="wrap_content"
-      android:gravity="center"
-      android:layout_gravity="center"
-      android:textColor="@color/sura_number_color"
-      android:textSize="24sp"
-      tools:text="23"
-      />
-
-  <ImageView
-      android:id="@+id/rowIcon"
-      android:layout_width="40dp"
-      android:layout_height="match_parent"
-      android:layout_marginRight="16dp"
-      android:layout_marginEnd="16dp"
-      android:layout_gravity="center_vertical"
-      android:scaleType="center"
-      android:visibility="gone"
-      android:contentDescription="@null"
-      />
+    android:background="@color/card_surface"
+    android:orientation="vertical">
 
   <LinearLayout
-      android:layout_width="0dp"
+      android:layout_width="match_parent"
       android:layout_height="wrap_content"
-      android:layout_weight="1"
-      android:layout_gravity="center_vertical"
-      android:layout_marginTop="8dp"
-      android:layout_marginBottom="8dp"
-      android:orientation="vertical"
-      >
-    <TextView
-        android:id="@+id/title"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="4dp"
-        android:ellipsize="end"
-        android:gravity="start"
-        android:scrollHorizontally="true"
-        android:textAppearance="@style/TitleText"
-        tools:text="Al-Baqara"
-        />
+      android:minHeight="76dp"
+      android:paddingLeft="16dp"
+      android:paddingRight="16dp"
+      android:background="?attr/selectableItemBackground"
+      android:orientation="horizontal">
 
     <TextView
-        android:id="@+id/metadata"
+        android:id="@+id/suraNumber"
+        android:layout_width="42dp"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:layout_gravity="center_vertical"
+        android:textColor="@color/sura_number_color"
+        android:textSize="17sp"
+        android:textStyle="bold"
+        tools:text="٢" />
+
+    <ImageView
+        android:id="@+id/rowIcon"
+        android:layout_width="38dp"
+        android:layout_height="match_parent"
+        android:layout_marginRight="12dp"
+        android:layout_marginEnd="12dp"
+        android:layout_gravity="center_vertical"
+        android:scaleType="center"
+        android:visibility="gone"
+        android:contentDescription="@null" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:layout_gravity="center_vertical"
+        android:layout_marginStart="6dp"
+        android:layout_marginEnd="8dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginBottom="10dp"
+        android:orientation="vertical">
+
+      <TextView
+          android:id="@+id/title"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_marginBottom="3dp"
+          android:ellipsize="end"
+          android:gravity="start"
+          android:scrollHorizontally="true"
+          android:textAppearance="@style/TitleText"
+          tools:text="البقرة" />
+
+      <TextView
+          android:id="@+id/metadata"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:gravity="start"
+          android:textColor="@color/sura_details_color"
+          android:textSize="13sp"
+          tools:text="مدنية - ٢٨٦ آية" />
+
+      <com.quran.labs.androidquran.view.TagsViewGroup
+          android:id="@+id/tags"
+          android:layout_width="match_parent"
+          android:layout_height="24dp"
+          android:layout_gravity="start"
+          android:layout_marginTop="4dp"
+          android:gravity="start" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/suraCalligraphy"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:gravity="start"
-        android:textColor="@color/sura_details_color"
-        android:textSize="14sp"
-        tools:text="Makki - 286 Verses - Jan 01, 08:00" />
+        android:layout_gravity="center_vertical"
+        android:layout_marginEnd="8dp"
+        android:textColor="@color/title_color"
+        android:textSize="26sp"
+        android:includeFontPadding="false"
+        android:visibility="gone" />
 
-    <com.quran.labs.androidquran.view.TagsViewGroup
-        android:id="@+id/tags"
-        android:layout_width="match_parent"
-        android:layout_height="24dp"
-        android:layout_gravity="start"
-        android:layout_marginTop="4dp"
-        android:gravity="start"
-        />
+    <TextView
+        android:id="@+id/pageNumber"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical"
+        android:background="@drawable/bg_verse_badge"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
+        android:paddingTop="3dp"
+        android:paddingBottom="3dp"
+        android:textColor="@color/title_color"
+        android:textSize="12.5sp"
+        android:textStyle="bold"
+        tools:text="١" />
   </LinearLayout>
 
-  <TextView
-      android:id="@+id/pageNumber"
-      android:layout_width="wrap_content"
-      android:layout_height="wrap_content"
-      android:layout_gravity="center_vertical"
-      android:textColor="@color/sura_details_color"
-      android:textSize="14sp"
-      tools:text="1"
-      />
+  <!-- Subtle mint/neutral divider strip matching exact_00_51.png -->
+  <View
+      android:id="@+id/suraProgressStrip"
+      android:layout_width="match_parent"
+      android:layout_height="2dp"
+      android:background="@color/translation_divider_color" />
 </LinearLayout>

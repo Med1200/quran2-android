@@ -130,10 +130,10 @@ fun QuranPage(
           }
           highlights.forEach { highlightAyah ->
             val color = when (highlightAyah.highlightType) {
-              HighlightType.SELECTION -> Color(0x46, 0x94, 0xa6, 0x40)
-              HighlightType.AUDIO -> Color(0x46, 0xa6, 0x46, 0x40)
-              HighlightType.AUDIO_WORD -> Color(0xff, 0xb3, 0x3d, 0x60)
-              HighlightType.BOOKMARK -> Color(0xa4, 0xa4, 0xa4, 0x40)
+              HighlightType.SELECTION -> Color(0xDC, 0xDC, 0xE2, 0x80)
+              HighlightType.AUDIO -> Color(0xDC, 0xDC, 0xE2, 0x75)
+              HighlightType.AUDIO_WORD -> Color(0x5C, 0xE1, 0x9E, 0x66)
+              HighlightType.BOOKMARK -> Color(0xD1, 0xD5, 0xDB, 0x55)
             }
 
             highlightAyah.ayahHighlights

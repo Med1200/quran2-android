@@ -112,11 +112,11 @@ public class SlidingTabLayout extends HorizontalScrollView {
     mTitleOffset = (int) (TITLE_OFFSET_DIPS * density);
     mTabPadding = (int) (TAB_VIEW_PADDING_DIPS * density);
 
-    mSelectedTabColor = ContextCompat.getColor(context, R.color.accent_color);
-    mUnselectedTabColor = ContextCompat.getColor(context, R.color.tab_unselected_color);
+    mSelectedTabColor = ContextCompat.getColor(context, R.color.title_color);
+    mUnselectedTabColor = ContextCompat.getColor(context, R.color.sura_details_color);
 
     mTabStrip = new SlidingTabStrip(context);
-    mTabStrip.setSelectedIndicatorColors(ContextCompat.getColor(context, R.color.indicator_color));
+    mTabStrip.setSelectedIndicatorColors(0x00000000);
     addView(mTabStrip, LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
   }
 
@@ -183,21 +183,17 @@ public class SlidingTabLayout extends HorizontalScrollView {
   protected TextView createDefaultTabView(Context context) {
     TextView textView = new TextView(context);
     textView.setGravity(Gravity.CENTER);
-    textView.setTextSize(TypedValue.COMPLEX_UNIT_SP, TAB_VIEW_TEXT_SIZE_SP);
+    textView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
     textView.setTypeface(Typeface.DEFAULT_BOLD);
     textView.setSingleLine();
     textView.setTextColor(mUnselectedTabColor);
+    textView.setBackgroundResource(R.drawable.bg_tab_pill_unselected);
+    textView.setAllCaps(false);
 
-    // If we're running on Honeycomb or newer, then we can use the Theme's
-    // selectableItemBackground to ensure that the View has a pressed state
-    TypedValue outValue = new TypedValue();
-    getContext().getTheme().resolveAttribute(android.R.attr.selectableItemBackground,
-        outValue, true);
-    textView.setBackgroundResource(outValue.resourceId);
-    textView.setAllCaps(true);
-
-    int padding = mTabPadding;
-    textView.setPadding(padding, padding, padding, padding);
+    final float density = getResources().getDisplayMetrics().density;
+    int hPad = (int) (12 * density);
+    int vPad = (int) (9 * density);
+    textView.setPadding(hPad, vPad, hPad, vPad);
 
     return textView;
   }
@@ -207,35 +203,17 @@ public class SlidingTabLayout extends HorizontalScrollView {
     final View.OnClickListener tabClickListener = new TabClickListener();
 
     final DisplayMetrics metrics = getResources().getDisplayMetrics();
-    final float fontSize = TypedValue.applyDimension(
-        TypedValue.COMPLEX_UNIT_SP, TAB_VIEW_TEXT_SIZE_SP, metrics);
-    final TextPaint paint = new TextPaint();
-    paint.setTextSize(fontSize);
-    paint.setTypeface(Typeface.DEFAULT_BOLD);
-
-    int targetWidth = 0;
+    final int marginPx = (int) (4 * metrics.density);
+    final int sidePadPx = (int) (24 * metrics.density);
     final int tabs = adapter.getCount();
+    final int availableWidth = Math.max(metrics.widthPixels - sidePadPx - (tabs * 2 * marginPx), tabs * 80);
+    final int targetWidth = availableWidth / Math.max(1, tabs);
+
     for (int i = 0; i < tabs; i++) {
-      String str = adapter.getPageTitle(i).toString();
-      str = str.toUpperCase(Locale.getDefault());
-
-      int width = (int) paint.measureText(str);
-      width = width + 2 * mTabPadding;
-      if (width > targetWidth) {
-        targetWidth = width;
-      }
-    }
-
-    if (targetWidth * tabs < metrics.widthPixels) {
-      targetWidth = metrics.widthPixels / tabs;
-    }
-
-    for (int i = 0; i < adapter.getCount(); i++) {
       View tabView = null;
       TextView tabTitleView = null;
 
       if (mTabViewLayoutId != 0) {
-        // If there is a custom tab view layout id set, try and inflate it
         tabView = LayoutInflater.from(getContext())
             .inflate(mTabViewLayoutId, mTabStrip, false);
         tabTitleView = tabView.findViewById(mTabViewTextViewId);
@@ -256,6 +234,7 @@ public class SlidingTabLayout extends HorizontalScrollView {
 
       final LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
           targetWidth, ViewGroup.LayoutParams.WRAP_CONTENT);
+      params.setMargins(marginPx, marginPx, marginPx, marginPx);
       mTabStrip.addView(tabView, params);
     }
   }
@@ -342,9 +321,13 @@ public class SlidingTabLayout extends HorizontalScrollView {
     final int children = mTabStrip.getChildCount();
     for (int i = 0; i < children; i++) {
       final View view = mTabStrip.getChildAt(i);
+      final boolean isSelected = (i == selected);
+      view.setBackgroundResource(isSelected ?
+          R.drawable.bg_tab_pill_selected : R.drawable.bg_tab_pill_unselected);
       if (view instanceof TextView) {
-        ((TextView) view).setTextColor(i == selected ?
-            mSelectedTabColor : mUnselectedTabColor);
+        TextView tv = (TextView) view;
+        tv.setTextColor(isSelected ? mSelectedTabColor : mUnselectedTabColor);
+        tv.setTypeface(isSelected ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
       }
     }
   }

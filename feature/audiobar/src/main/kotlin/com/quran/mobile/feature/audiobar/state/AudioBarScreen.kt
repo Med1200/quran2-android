@@ -4,16 +4,19 @@ internal sealed class AudioBarState {
   sealed class ActivePlayback : AudioBarState() {
     abstract val repeat: Int
     abstract val speed: Float
+    abstract val qariNameResource: Int
   }
 
   data class Playing(
     override val repeat: Int,
-    override val speed: Float
+    override val speed: Float,
+    override val qariNameResource: Int = com.quran.labs.androidquran.common.audio.R.string.qari_minshawi_murattal_gapless
   ) : ActivePlayback()
 
   data class Paused(
     override val repeat: Int,
-    override val speed: Float
+    override val speed: Float,
+    override val qariNameResource: Int = com.quran.labs.androidquran.common.audio.R.string.qari_minshawi_murattal_gapless
   ) : ActivePlayback()
 
   data class Stopped(
@@ -69,6 +72,7 @@ internal sealed class AudioBarUiEvent(val audioBarEvent: AudioBarEvent) {
     data class SetSpeed(val speed: Float) : CommonPlaybackEvent(AudioBarEvent.SetSpeed(speed))
     data class SetRepeat(val repeat: Int) : CommonPlaybackEvent(AudioBarEvent.SetRepeat(repeat))
     data object ShowSettings : CommonPlaybackEvent(AudioBarEvent.ShowSettings)
+    data object ChangeQari : CommonPlaybackEvent(AudioBarEvent.ChangeQari)
   }
 
   sealed class PlayingPlaybackEvent(audioBarEvent: AudioBarEvent) :

@@ -12,7 +12,9 @@ import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
+import com.quran.data.core.QuranInfo
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AlertDialog.Builder
@@ -105,6 +107,10 @@ class QuranActivity : AppCompatActivity(),
   lateinit var quranIndexEventLogger: QuranIndexEventLogger
   @Inject
   lateinit var extraScreens: Set<@JvmSuppressWildcards ExtraScreenProvider>
+  @Inject
+  lateinit var quranInfo: QuranInfo
+  @Inject
+  lateinit var quranDisplayData: com.quran.labs.androidquran.data.QuranDisplayData
 
   private var jumpToPageOnResume: Int? = null
 
@@ -183,7 +189,35 @@ class QuranActivity : AppCompatActivity(),
   }
 
   public override fun onResume() {
-    compositeDisposable.add(latestPageObservable.subscribe())
+    compositeDisposable.add(
+      latestPageObservable
+        .observeOn(AndroidSchedulers.mainThread())
+        .subscribe { latestPage ->
+          val section = findViewById<View>(R.id.recent_read_section)
+          if (latestPage != Constants.NO_PAGE && latestPage >= 1 && section != null) {
+            section.visibility = View.VISIBLE
+            val heading = findViewById<TextView>(R.id.recent_read_heading)
+            val badge = findViewById<TextView>(R.id.recent_read_badge)
+            val suraTv = findViewById<TextView>(R.id.recent_read_sura)
+            val pageTv = findViewById<TextView>(R.id.recent_read_page)
+            val card = findViewById<View>(R.id.recent_read_card)
+
+            val suraNum = quranDisplayData.safelyGetSuraOnPage(latestPage)
+            val ayahNum = quranInfo.getFirstAyahOnPage(latestPage)
+            heading.text = if (QuranUtils.isRtl()) "قرأت مؤخرًا" else getString(R.string.recent_pages)
+            badge.text = "${QuranUtils.getLocalizedNumber(suraNum)}:${QuranUtils.getLocalizedNumber(ayahNum)}"
+            suraTv.text = quranDisplayData.getSuraName(this, suraNum, false)
+            pageTv.text = if (QuranUtils.isRtl()) {
+              "ص ${QuranUtils.getLocalizedNumber(latestPage)}"
+            } else {
+              quranDisplayData.getPageSubtitle(this, latestPage)
+            }
+            card.setOnClickListener { jumpTo(latestPage) }
+          } else if (section != null) {
+            section.visibility = View.GONE
+          }
+        }
+    )
     super.onResume()
     val isRtl = isRtl()
     if (isRtl != this.isRtl) {

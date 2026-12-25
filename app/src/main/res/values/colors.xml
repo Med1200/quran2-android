@@ -1,64 +1,73 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <color name="toolbar">@color/surface</color>
-  <color name="toolbar_text">#ff44464e</color>
-  <color name="toolbar_icon_tint">#ff44464e</color>
-  <color name="toolbar_secondary_text">#ff44464e</color>
+  <color name="toolbar">#FFF9F7F8</color>
+  <color name="toolbar_text">#FF111827</color>
+  <color name="toolbar_icon_tint">#FF111827</color>
+  <color name="toolbar_secondary_text">#FF4B5563</color>
 
-  <color name="surface">#fffaf8f7</color>
-  <color name="accent_navy_gold">#ff1f6fb2</color>
-  <color name="page_background">#FFF4CB</color>
-  <color name="secondary_dark_background">#ffffffff</color>
-  <color name="header_background">#dee2e6</color>
-  <color name="header_text_color">@color/sura_number_color</color>
-  <color name="ripple_dark">#1f000000</color>
-  <color name="title_color">#212529</color>
-  <color name="sura_number_color">#ff212529</color>
-  <color name="sura_details_color">#ff6c757d</color>
-  <color name="nav_status_bar_colors">#ff424242</color>
-  <color name="transparent_actionbar_color">#AA000000</color>
-  <color name="panel_background_color">@color/toolbar</color>
-  <color name="translation_hdr_color">#ff777777</color>
-  <color name="translation_sura_header">#fff1ecd8</color>
-  <color name="translation_sura_header_night">#ff424242</color>
-  <color name="translation_verse_text_color">#ff858383</color>
-  <color name="translation_verse_background_color">#fff2f2f2</color>
-  <color name="translation_verse_background_night_color">#ff333333</color>
-  <color name="translation_text_color">#ff444444</color>
-  <color name="translation_footnote_color">#ff999999</color>
-  <color name="translation_divider_color">#ffe8e8e8</color>
+  <color name="surface">#FFF6F6F8</color>
+  <color name="mushaf_page_surface">#FFF9F7F8</color>
+  <color name="card_surface">#FFFFFFFF</color>
+  <color name="pill_surface">#FFEAEAEA</color>
+  <color name="pill_stroke">#FFD8D8DC</color>
+  <color name="mint_glow_primary">#FF6CE5A8</color>
+  <color name="mint_glow_halo">#446CE5A8</color>
+  <color name="mint_border">#FF5CE19E</color>
+  <color name="mint_soft_bg">#FFE3FAEE</color>
+  <color name="charcoal_cta">#FF111827</color>
 
-  <color name="translation_ayah_selected_color">#ffe0f2f1</color>
-  <color name="translation_ayah_selected_color_night">#ff2d2d2d</color>
-  <color name="overlay_text_color">#ff505050</color>
-  <color name="inactive">#9e9e9e</color>
-  <color name="selection_highlight">#404694A6</color>
-  <color name="audio_highlight">#4046A646</color>
-  <color name="note_highlight">#40EBEB21</color>
-  <color name="bookmark_highlight">#40A4A4A4</color>
-  <color name="translation_highlight">#ff33b5e5</color>
-  <color name="panel_label">@color/accent_color</color>
-  <color name="notification_color">#ff112e44</color>
+  <color name="accent_navy_gold">#FF28C77E</color>
+  <color name="page_background">#FFF9F7F8</color>
+  <color name="secondary_dark_background">#FFFFFFFF</color>
+  <color name="header_background">#FFEFEFF2</color>
+  <color name="header_text_color">#FF111827</color>
+  <color name="ripple_dark">#14000000</color>
+  <color name="title_color">#FF111827</color>
+  <color name="sura_number_color">#FF111827</color>
+  <color name="sura_details_color">#FF6B7280</color>
+  <color name="nav_status_bar_colors">#FFF9F7F8</color>
+  <color name="transparent_actionbar_color">#F2F9F7F8</color>
+  <color name="panel_background_color">#FFFFFFFF</color>
+  <color name="translation_hdr_color">#FF6B7280</color>
+  <color name="translation_sura_header">#FFF3F4F6</color>
+  <color name="translation_sura_header_night">#FF272A2E</color>
+  <color name="translation_verse_text_color">#FF6B7280</color>
+  <color name="translation_verse_background_color">#FFF6F6F8</color>
+  <color name="translation_verse_background_night_color">#FF1F2327</color>
+  <color name="translation_text_color">#FF1F2937</color>
+  <color name="translation_footnote_color">#FF9CA3AF</color>
+  <color name="translation_divider_color">#FFEAECEF</color>
+
+  <color name="translation_ayah_selected_color">#FFEBEAED</color>
+  <color name="translation_ayah_selected_color_night">#FF2A2E33</color>
+  <color name="overlay_text_color">#FF1F2328</color>
+  <color name="inactive">#FF9CA3AF</color>
+  <color name="selection_highlight">#509CA3AF</color>
+  <color name="audio_highlight">#455CE19E</color>
+  <color name="note_highlight">#40FBBF24</color>
+  <color name="bookmark_highlight">#409CA3AF</color>
+  <color name="translation_highlight">#FF28C77E</color>
+  <color name="panel_label">#FF111827</color>
+  <color name="notification_color">#FF111827</color>
   <color name="audio_notification_color">@color/download_button_background</color>
-  <color name="audio_notification_background_color">#ffd8d8d8</color>
-  <color name="ayah_bookmark_color">#ff81c784</color>
-  <color name="download_button_background">#ffe8f4f8</color>
+  <color name="audio_notification_background_color">#FFE5E7EB</color>
+  <color name="ayah_bookmark_color">#FF28C77E</color>
+  <color name="download_button_background">#FFE3FAEE</color>
 
-  <color name="icon_tint">#ff212529</color>
-  <color name="indicator_color">@color/accent_color</color>
-  
-  
-  <color name="snackbar_background_color">@color/download_button_background</color>
-  <color name="overlay_panel">#dd000000</color>
-  <color name="navbar_night_color">#ff000000</color>
-  <color name="toast_background_color">#e6eeeeee</color>
-  <color name="toast_text_color">#ff000000</color>
-  <color name="toast_background_color_night">#ff2d2d2d</color>
-  <color name="toast_text_color_night">#ffffffff</color>
+  <color name="icon_tint">#FF111827</color>
+  <color name="indicator_color">#FF111827</color>
 
-  <color name="default_text">#ff000000</color>
+  <color name="snackbar_background_color">#FF111827</color>
+  <color name="overlay_panel">#F8FFFFFF</color>
+  <color name="navbar_night_color">#FF000000</color>
+  <color name="toast_background_color">#F2FFFFFF</color>
+  <color name="toast_text_color">#FF111827</color>
+  <color name="toast_background_color_night">#FF272A2E</color>
+  <color name="toast_text_color_night">#FFFFFFFF</color>
 
-  <color name="text_primary">#ff212121</color>
-  <color name="disabled_color">#ffbdbdbd</color>
-  <color name="text_hint_color">#ff9e9e9e</color>
+  <color name="default_text">#FF111827</color>
+
+  <color name="text_primary">#FF111827</color>
+  <color name="disabled_color">#FFD1D5DB</color>
+  <color name="text_hint_color">#FF9CA3AF</color>
 </resources>
