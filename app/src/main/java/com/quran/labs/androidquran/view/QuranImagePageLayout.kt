@@ -28,10 +28,11 @@ open class QuranImagePageLayout(context: Context) : QuranPageLayout(context) {
     imageView = HighlightingImageView(context).apply {
       if (isLandscape && shouldWrapWithScrollView()) {
         adjustViewBounds = true
+        setFillScreenMatrix(false)
         scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
       } else {
         adjustViewBounds = false
-        scaleType = android.widget.ImageView.ScaleType.FIT_XY
+        setFillScreenMatrix(true)
       }
       setIsScrollable(isLandscape && shouldWrapWithScrollView(), isLandscape)
     }

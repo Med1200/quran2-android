@@ -85,6 +85,7 @@ public class HighlightingImageView extends AppCompatImageView {
   private int bottomSafeOffset = 0;
   private int horizontalSafeOffset = 0;
   private int verticalOffsetForScrolling = 0;
+  private boolean fillScreenMatrix = false;
 
   // Draws highlights that need to run before the page image is drawn (to apply clippings)
   private final ImageDrawHelper clippingHighlightsDrawer = new HighlightsDrawer(
@@ -137,9 +138,48 @@ public class HighlightingImageView extends AppCompatImageView {
                 topSafeOffset + verticalOffsetForScrolling,
                 horizontalSafeOffset,
                 bottomSafeOffset + verticalOffsetForScrolling);
+            updateFillScreenMatrix();
           }
         })
         .applyToView(this);
+  }
+
+  public void setFillScreenMatrix(boolean enabled) {
+    this.fillScreenMatrix = enabled;
+    if (enabled) {
+      setScaleType(ScaleType.MATRIX);
+      updateFillScreenMatrix();
+    }
+  }
+
+  public boolean isNightModeActive() {
+    return isNightMode;
+  }
+
+  private void updateFillScreenMatrix() {
+    if (!fillScreenMatrix) {
+      return;
+    }
+    final Drawable d = getDrawable();
+    if (d == null) {
+      return;
+    }
+    final int dwidth = d.getIntrinsicWidth();
+    final int dheight = d.getIntrinsicHeight();
+    final int vwidth = getWidth() - getPaddingLeft() - getPaddingRight();
+    final int vheight = getHeight() - getPaddingTop() - getPaddingBottom();
+    if (dwidth > 0 && dheight > 0 && vwidth > 0 && vheight > 0) {
+      final Matrix m = new Matrix();
+      m.setScale(vwidth / (float) dwidth, vheight / (float) dheight);
+      setImageMatrix(m);
+    }
+  }
+
+  @Override
+  protected boolean setFrame(int l, int t, int r, int b) {
+    final boolean changed = super.setFrame(l, t, r, b);
+    updateFillScreenMatrix();
+    return changed;
   }
 
   public void setIsScrollable(boolean scrollable, boolean landscape) {
@@ -152,6 +192,7 @@ public class HighlightingImageView extends AppCompatImageView {
         topBottom + bottomSafeOffset);
     fontSize = scrollable ? scrollableHeaderFooterFontSize :
         landscape ? dualPageHeaderFooterFontSize : headerFooterFontSize;
+    updateFillScreenMatrix();
   }
 
   public void unHighlight(int surah, int ayah, HighlightType type) {
@@ -372,6 +413,7 @@ public class HighlightingImageView extends AppCompatImageView {
     isColorFilterOn = false;
 
     super.setImageDrawable(bitmap);
+    updateFillScreenMatrix();
     if (bitmap != null) {
       adjustNightMode();
     }

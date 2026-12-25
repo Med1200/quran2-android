@@ -106,24 +106,34 @@ class HighlightsDrawer(
             TypedValue.COMPLEX_UNIT_DIP, 6f, image.resources.displayMetrics
           )
           if (isWordAudioHighlight && highlightType.mode == HIGHLIGHT) {
-            // 1. Subtle backdrop across the whole ayah
+            // 1. Very subtle soft-gray ayah backdrop
             val backdropPaint = android.graphics.Paint(paint).apply {
-              color = android.graphics.Color.argb(0x45, 0xDC, 0xDC, 0xE2)
+              color = android.graphics.Color.argb(0x24, 0xDC, 0xDC, 0xE2)
             }
             for (bounds in rangesToDraw) {
               image.imageMatrix.mapRect(scaledRect, bounds)
               scaledRect.offset(image.paddingLeft.toFloat(), image.paddingTop.toFloat())
               canvas.drawRoundRect(scaledRect, cornerPx, cornerPx, backdropPaint)
             }
-            // 2. Character-weighted RTL slice for active word
-            val wordRects = sliceWordRects(image.context, parsedSura!!, parsedAyah!!, parsedWord!!, rangesToDraw)
-            val wordPaint = android.graphics.Paint(paint).apply {
-              color = android.graphics.Color.argb(0x8C, 0x34, 0xD3, 0x99)
-            }
+
+            // 2. Color the actual Arabic letters of the active word in emerald green (no green box)
+            val wordRects = sliceWordRects(image, parsedSura!!, parsedAyah!!, parsedWord!!, rangesToDraw)
+            val isNight = (image as? HighlightingImageView)?.isNightModeActive == true
+            val letterFilter = if (isNight) nightWordLetterFilter else dayWordLetterFilter
+            val appliedFilter = image.colorFilter
             for (wRect in wordRects) {
               image.imageMatrix.mapRect(scaledRect, wRect)
               scaledRect.offset(image.paddingLeft.toFloat(), image.paddingTop.toFloat())
-              canvas.drawRoundRect(scaledRect, cornerPx, cornerPx, wordPaint)
+              // Expand vertical clip slightly so tall tashkeel/diacritics are colored too
+              val extraV = scaledRect.height() * 0.14f
+              scaledRect.top -= extraV
+              scaledRect.bottom += extraV
+              canvas.save()
+              canvas.clipRect(scaledRect)
+              image.colorFilter = letterFilter
+              superOnDraw(canvas)
+              image.colorFilter = appliedFilter
+              canvas.restore()
             }
             alreadyHighlighted.getOrPut(highlightType.mode, { mutableSetOf() }).add(highlight)
             continue
@@ -174,25 +184,83 @@ class HighlightsDrawer(
     }
   }
 
+  private val dayWordLetterFilter = android.graphics.ColorMatrixColorFilter(
+    floatArrayOf(
+      1f - 22f / 255f, 0f, 0f, 0f, 22f,
+      0f, 1f - 163f / 255f, 0f, 0f, 163f,
+      0f, 0f, 1f - 74f / 255f, 0f, 74f,
+      0f, 0f, 0f, 1f, 0f
+    )
+  )
+
+  private val nightWordLetterFilter = android.graphics.ColorMatrixColorFilter(
+    floatArrayOf(
+      -94f / 255f, 0f, 0f, 0f, 94f,
+      0f, -229f / 255f, 0f, 0f, 229f,
+      0f, 0f, -163f / 255f, 0f, 163f,
+      0f, 0f, 0f, 1f, 0f
+    )
+  )
+
+  private fun snapXToInkGap(bitmap: android.graphics.Bitmap?, seg: RectF, idealX: Float, searchRadius: Float): Float {
+    if (bitmap == null || bitmap.isRecycled) return idealX
+    val minX = (idealX - searchRadius).coerceAtLeast(seg.left + 4f).toInt().coerceIn(0, bitmap.width - 1)
+    val maxX = (idealX + searchRadius).coerceAtMost(seg.right - 4f).toInt().coerceIn(0, bitmap.width - 1)
+    if (minX >= maxX) return idealX
+
+    val yTop = (seg.top + seg.height() * 0.22f).toInt().coerceIn(0, bitmap.height - 1)
+    val yBot = (seg.bottom - seg.height() * 0.22f).toInt().coerceIn(yTop + 1, bitmap.height)
+    val stepY = ((yBot - yTop) / 14).coerceAtLeast(1)
+    val idealInt = idealX.toInt().coerceIn(minX, maxX)
+    val span = (maxX - minX).coerceAtLeast(1).toFloat()
+
+    var bestX = idealInt
+    var bestScore = Float.MAX_VALUE
+    var x = minX
+    while (x <= maxX) {
+      var ink = 0f
+      var samples = 0
+      var y = yTop
+      while (y < yBot) {
+        val px = bitmap.getPixel(x, y)
+        val alpha = (px ushr 24) and 0xFF
+        val lum = (((px ushr 16) and 0xFF) + ((px ushr 8) and 0xFF) + (px and 0xFF)) / 3
+        val darkness = (alpha / 255f) * (1f - lum / 255f)
+        ink += darkness
+        samples++
+        y += stepY
+      }
+      val avgInk = if (samples > 0) ink / samples else 0f
+      val distNorm = kotlin.math.abs(x - idealInt) / span
+      val score = avgInk + distNorm * 0.22f
+      if (score < bestScore) {
+        bestScore = score
+        bestX = x
+      }
+      x += 2
+    }
+    return bestX.toFloat()
+  }
+
   private fun sliceWordRects(
-    context: android.content.Context,
+    image: ImageView,
     sura: Int,
     ayah: Int,
     word: Int,
     ayahRects: List<RectF>
   ): List<RectF> {
-    val provider = cachedWeightsProvider ?: com.quran.mobile.mapper.imlaei.data.WordWeightsProvider(context.applicationContext)
+    val provider = cachedWeightsProvider ?: com.quran.mobile.mapper.imlaei.data.WordWeightsProvider(image.context.applicationContext)
       .also { cachedWeightsProvider = it }
     val weights = provider.weightsForAyah(sura, ayah) ?: return ayahRects
     val totalWords = weights.size
     if (totalWords <= 0) return ayahRects
     val clampedWord = word.coerceIn(1, totalWords)
 
-    // Order top-to-bottom by line, trimming small ayah-number marker width on the left of last rect
+    // Order top-to-bottom by line, trimming ayah-number rosette width on the left of last rect
     val sorted = ayahRects.sortedBy { it.top }
     val cleaned = sorted.mapIndexed { idx, r ->
       if (idx == sorted.lastIndex && r.width() > 60f) {
-        RectF(r.left + (r.width() * 0.055f).coerceAtMost(70f), r.top, r.right, r.bottom)
+        RectF(r.left + (r.width() * 0.065f).coerceAtMost(78f), r.top, r.right, r.bottom)
       } else {
         RectF(r)
       }
@@ -207,8 +275,35 @@ class HighlightsDrawer(
 
     var beforeWeight = 0f
     for (i in 0 until clampedWord - 1) beforeWeight += weights[i].toFloat()
-    val startDist = totalLen * (beforeWeight / totalWeight)
-    val endDist = totalLen * ((beforeWeight + weights[clampedWord - 1].toFloat()) / totalWeight)
+    val idealStart = totalLen * (beforeWeight / totalWeight)
+    val idealEnd = totalLen * ((beforeWeight + weights[clampedWord - 1].toFloat()) / totalWeight)
+    val thisWordLen = (idealEnd - idealStart).coerceAtLeast(24f)
+
+    val bitmap = (image.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap
+
+    fun snapDist(idealDist: Float, radius: Float): Float {
+      var accum = 0f
+      for (seg in cleaned) {
+        val segLen = seg.width().coerceAtLeast(0f)
+        if (idealDist <= accum + segLen || seg === cleaned.last()) {
+          val localOffset = (idealDist - accum).coerceIn(0f, segLen)
+          val idealX = (seg.right - localOffset).coerceIn(seg.left, seg.right)
+          val snappedX = snapXToInkGap(bitmap, seg, idealX, radius.coerceAtMost(segLen * 0.38f))
+          return (accum + (seg.right - snappedX)).coerceIn(0f, totalLen)
+        }
+        accum += segLen
+      }
+      return idealDist
+    }
+
+    val snapRadius = (thisWordLen * 0.36f).coerceIn(12f, 52f)
+    val snappedStart = if (clampedWord == 1) 0f else snapDist(idealStart, snapRadius)
+    val snappedEnd = if (clampedWord == totalWords) totalLen else snapDist(idealEnd, snapRadius)
+    val (startDist, endDist) = if (snappedEnd > snappedStart + 6f) {
+      snappedStart to snappedEnd
+    } else {
+      idealStart to idealEnd
+    }
 
     val out = mutableListOf<RectF>()
     var accum = 0f
