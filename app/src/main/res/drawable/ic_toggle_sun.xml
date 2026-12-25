@@ -1,0 +1,9 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="22dp"
+    android:height="22dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+  <path
+      android:fillColor="@color/toolbar_text"
+      android:pathData="M12,7A5,5 0,1 0,17 12,5 5,0 0,0 12,7ZM12,1a1,1 0,0 1,1 1V4a1,1 0,0 1,-2 0V2A1,1 0,0 1,12 1ZM12,19a1,1 0,0 1,1 1v2a1,1 0,0 1,-2 0V20A1,1 0,0 1,12 19ZM4.22,5.64a1,1 0,0 1,1.42 -1.42L7.05,5.64A1,1 0,0 1,5.64 7.05ZM16.95,18.36a1,1 0,0 1,1.41 -1.41l1.42,1.41a1,1 0,0 1,-1.42 1.42ZM1,12a1,1 0,0 1,1 -1H4a1,1 0,0 1,0 2H2A1,1 0,0 1,1 12ZM19,12a1,1 0,0 1,1 -1h2a1,1 0,0 1,0 2H20A1,1 0,0 1,19 12ZM5.64,16.95a1,1 0,0 1,1.41 1.41L5.64,19.78a1,1 0,0 1,-1.42 -1.42ZM18.36,4.22a1,1 0,0 1,1.42 1.42L18.36,7.05a1,1 0,0 1,-1.41 -1.41Z" />
+</vector>

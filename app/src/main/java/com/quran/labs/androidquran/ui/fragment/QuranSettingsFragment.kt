@@ -71,7 +71,14 @@ class QuranSettingsFragment : PreferenceFragmentCompat() {
     // handle theme preference
     val themePref: Preference? = findPreference(Constants.PREF_APP_THEME)
     themePref?.onPreferenceChangeListener = Preference.OnPreferenceChangeListener { _, newValue ->
-      ThemeUtil.setTheme(newValue as String)
+      val theme = newValue as String
+      ThemeUtil.setTheme(theme)
+      if (theme == Constants.THEME_DARK || theme == Constants.THEME_LIGHT) {
+        androidx.preference.PreferenceManager.getDefaultSharedPreferences(requireContext())
+          .edit()
+          .putBoolean(Constants.PREF_NIGHT_MODE, theme == Constants.THEME_DARK)
+          .apply()
+      }
       true
     }
 

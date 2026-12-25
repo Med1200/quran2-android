@@ -3,6 +3,11 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools">
   <item
+      android:id="@+id/night_mode"
+      android:icon="@drawable/ic_toggle_moon"
+      android:title="@string/prefs_night_mode_title"
+      app:showAsAction="always" />
+  <item
       android:id="@+id/last_page"
       android:icon="@drawable/ic_goto_quran"
       android:title="@string/menu_jump_last_page"

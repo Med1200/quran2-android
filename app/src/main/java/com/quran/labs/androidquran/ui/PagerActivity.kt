@@ -208,6 +208,7 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
   private lateinit var topSuraCalligraphy: TextView
   private lateinit var topPageMetadata: TextView
   private lateinit var topBookmarkButton: ImageButton
+  private lateinit var topNightModeButton: ImageButton
   private lateinit var ayahActionSheet: AyahActionSheetView
 
   private var requestPermissionLauncher: ActivityResultLauncher<String>? = null
@@ -479,13 +480,19 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     topSuraCalligraphy = findViewById(R.id.top_sura_calligraphy)
     topPageMetadata = findViewById(R.id.top_page_metadata)
     topBookmarkButton = findViewById(R.id.btn_top_bookmark)
+    topNightModeButton = findViewById(R.id.btn_top_night_mode)
     ayahActionSheet = findViewById(R.id.ayah_action_sheet)
+
+    updateTopNightModeIcon()
 
     findViewById<View>(R.id.btn_top_index).setOnClickListener {
       openIndexScreen()
     }
     findViewById<View>(R.id.top_sura_pill).setOnClickListener {
       openIndexScreen()
+    }
+    topNightModeButton.setOnClickListener {
+      toggleQuickNightMode()
     }
     topBookmarkButton.setOnClickListener {
       togglePageBookmark(currentPage)
@@ -1266,14 +1273,7 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
       }
       return true
     } else if (itemId == R.id.night_mode) {
-      val prefs = PreferenceManager
-        .getDefaultSharedPreferences(this)
-      val prefsEditor = prefs.edit()
-      val isNightMode = !item.isChecked
-      prefsEditor.putBoolean(Constants.PREF_NIGHT_MODE, isNightMode).apply()
-      item.setIcon(if (isNightMode) R.drawable.ic_night_mode else R.drawable.ic_day_mode)
-      item.isChecked = isNightMode
-      refreshQuranPages()
+      toggleQuickNightMode()
       return true
     } else if (itemId == R.id.settings) {
       val i = Intent(this, QuranPreferenceActivity::class.java)
@@ -1392,10 +1392,17 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     }
   }
 
+  private fun updateTopNightModeIcon() {
+    if (!::topNightModeButton.isInitialized) return
+    val isNight = com.quran.labs.androidquran.util.ThemeUtil.isNightModeActive(this)
+    topNightModeButton.setImageResource(
+      if (isNight) R.drawable.ic_toggle_sun else R.drawable.ic_toggle_moon
+    )
+  }
+
   private fun toggleQuickNightMode() {
-    val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-    val nextNightMode = !prefs.getBoolean(Constants.PREF_NIGHT_MODE, false)
-    prefs.edit().putBoolean(Constants.PREF_NIGHT_MODE, nextNightMode).apply()
+    com.quran.labs.androidquran.util.ThemeUtil.toggleUnifiedNightMode(this)
+    updateTopNightModeIcon()
     supportInvalidateOptionsMenu()
     refreshQuranPages()
   }

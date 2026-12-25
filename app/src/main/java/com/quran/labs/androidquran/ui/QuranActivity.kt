@@ -357,6 +357,14 @@ class QuranActivity : AppCompatActivity(),
         )
     )
 
+    menu.findItem(R.id.night_mode)?.setIcon(
+      if (com.quran.labs.androidquran.util.ThemeUtil.isNightModeActive(this)) {
+        R.drawable.ic_toggle_sun
+      } else {
+        R.drawable.ic_toggle_moon
+      }
+    )
+
     // Add additional injected screens (if any)
     extraScreens
       .sortedBy { it.order }
@@ -367,6 +375,9 @@ class QuranActivity : AppCompatActivity(),
 
   override fun onOptionsItemSelected(item: MenuItem): Boolean {
     when (val itemId = item.itemId) {
+      R.id.night_mode -> {
+        com.quran.labs.androidquran.util.ThemeUtil.toggleUnifiedNightMode(this)
+      }
       R.id.settings -> {
         startActivity(Intent(this, QuranPreferenceActivity::class.java))
       }
