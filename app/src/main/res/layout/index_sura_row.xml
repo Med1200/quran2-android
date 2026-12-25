@@ -87,16 +87,6 @@
     </LinearLayout>
 
     <TextView
-        android:id="@+id/suraCalligraphy"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center_vertical"
-        android:textColor="@color/title_color"
-        android:textSize="28sp"
-        android:includeFontPadding="false"
-        android:visibility="gone" />
-
-    <TextView
         android:id="@+id/pageNumber"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"

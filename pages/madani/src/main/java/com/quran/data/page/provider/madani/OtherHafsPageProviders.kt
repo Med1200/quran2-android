@@ -28,7 +28,7 @@ class TajweedPageProvider : PageProvider {
 
   override fun getDatabasesBaseUrl(): String = databasesUrl
 
-  override fun getAudioDatabasesBaseUrl(): String = getDatabasesBaseUrl() + "/audio/"
+  override fun getAudioDatabasesBaseUrl(): String = getDatabasesBaseUrl() + "audio/"
 
   override fun getAudioDirectoryName(): String = "audio"
 
@@ -71,7 +71,7 @@ class ShemerlyPageProvider : PageProvider {
 
   override fun getDatabasesBaseUrl(): String = databasesUrl
 
-  override fun getAudioDatabasesBaseUrl(): String = getDatabasesBaseUrl() + "/audio/"
+  override fun getAudioDatabasesBaseUrl(): String = getDatabasesBaseUrl() + "audio/"
 
   override fun getAudioDirectoryName(): String = "audio"
 

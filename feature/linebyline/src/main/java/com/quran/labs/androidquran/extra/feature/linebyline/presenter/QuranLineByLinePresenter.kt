@@ -82,6 +82,7 @@ class QuranLineByLinePresenter @Inject constructor(
 
   private data class PageDetails(
     val lines: ImmutableList<LineModel>,
+    val lineInkProfiles: Map<Int, FloatArray>,
     val suraHeaders: ImmutableList<SuraHeader>,
     val ayahMarkers: ImmutableList<AyahMarkerInfo>,
     val ayahBounds: ImmutableList<AyahHighlight>,
@@ -95,9 +96,11 @@ class QuranLineByLinePresenter @Inject constructor(
         val range = quranInfo.getVerseRangeForPage(page)
         val startAyah = SuraAyah(range.startSura, range.startAyah)
         val endAyah = SuraAyah(range.endingSura, range.endingAyah)
+        val (lines, inkProfiles) = linesForPage(page)
 
         PageDetails(
-          lines = linesForPage(page),
+          lines = lines,
+          lineInkProfiles = inkProfiles,
           suraHeaders = pageModel.suraHeaders(page),
           ayahMarkers = pageModel.ayahMarkers(page),
           ayahBounds = pageModel.ayahHighlight(page),
@@ -343,15 +346,27 @@ class QuranLineByLinePresenter @Inject constructor(
       } else {
         val ayahWords = pageDetails.wordBounds.filter { it.sura == audioPlaybackAyah.sura && it.ayah == audioPlaybackAyah.ayah }
 
-        // find the corresponding mapping from imlaei => uthmani, since audioWordNumber is imlaei
-        val targetWord = pageDetails.imlaeiUthmaniMappings.find {
-          it.sura == audioPlaybackAyah.sura && it.ayah == audioPlaybackAyah.ayah && it.audioWordNumber == audioPlaybackWord
-        }
+        if (ayahWords.isNotEmpty()) {
+          // find the corresponding mapping from imlaei => uthmani, since audioWordNumber is imlaei
+          val targetWord = pageDetails.imlaeiUthmaniMappings.find {
+            it.sura == audioPlaybackAyah.sura && it.ayah == audioPlaybackAyah.ayah && it.audioWordNumber == audioPlaybackWord
+          }
 
-        // each word in imlaei might correspond to one or more words in uthmani
-        targetWord?.glyphWordNumbers.orEmpty()
-          .mapNotNull { ayahWords.getOrNull(it - 1) }
-          .map { it.asAyahHighlight() }
+          // each word in imlaei might correspond to one or more words in uthmani
+          targetWord?.glyphWordNumbers.orEmpty()
+            .mapNotNull { ayahWords.getOrNull(it - 1) }
+            .map { it.asAyahHighlight() }
+        } else {
+          estimateWordHighlights(
+            sura = audioPlaybackAyah.sura,
+            ayah = audioPlaybackAyah.ayah,
+            audioWordNumber = audioPlaybackWord,
+            ayahSegments = audioHighlight,
+            ayahMarkers = pageDetails.ayahMarkers,
+            mappings = pageDetails.imlaeiUthmaniMappings,
+            inkProfiles = pageDetails.lineInkProfiles
+          )
+        }
       }
 
       val audioAyahHighlights = HighlightAyah(HighlightType.AUDIO, audioHighlight, wordHighlights.isEmpty())
@@ -363,13 +378,161 @@ class QuranLineByLinePresenter @Inject constructor(
     }
   }
 
+  private fun estimateWordHighlights(
+    sura: Int,
+    ayah: Int,
+    audioWordNumber: Int,
+    ayahSegments: List<AyahHighlight>,
+    ayahMarkers: List<AyahMarkerInfo>,
+    mappings: List<WordAlignment>,
+    inkProfiles: Map<Int, FloatArray>
+  ): List<AyahHighlight> {
+    if (ayahSegments.isEmpty()) return emptyList()
+    val totalWords = mappings
+      .asSequence()
+      .filter { it.sura == sura && it.ayah == ayah }
+      .maxOfOrNull { it.audioWordNumber }
+      ?: return emptyList()
+    if (totalWords <= 0) return emptyList()
+
+    val clampedWord = audioWordNumber.coerceIn(1, totalWords)
+    val sorted = ayahSegments.sortedBy { it.lineId }
+    val marker = ayahMarkers.firstOrNull { it.sura == sura && it.ayah == ayah }
+
+    // Exclude the ayah rosette marker from the last segment's left edge
+    val cleanSegments = sorted.mapIndexed { idx, seg ->
+      if (idx == sorted.lastIndex && marker != null && marker.lineId == seg.lineId) {
+        val markerRightEdge = (marker.centerX + 0.024f).coerceAtMost(seg.right - 0.02f)
+        if (markerRightEdge > seg.left && markerRightEdge < seg.right - 0.015f) {
+          seg.copy(left = markerRightEdge)
+        } else {
+          seg
+        }
+      } else {
+        seg
+      }
+    }
+
+    val totalLen = cleanSegments.sumOf { (it.right - it.left).coerceAtLeast(0f).toDouble() }.toFloat()
+    if (totalLen <= 0.001f) return emptyList()
+
+    val avgWordLen = totalLen / totalWords.toFloat()
+
+    fun snapDistance(idealDist: Float): Float {
+      var accum = 0f
+      for (seg in cleanSegments) {
+        val segLen = (seg.right - seg.left).coerceAtLeast(0f)
+        if (idealDist <= accum + segLen || seg === cleanSegments.last()) {
+          val localOffset = (idealDist - accum).coerceIn(0f, segLen)
+          val profile = inkProfiles[seg.lineId] ?: return idealDist
+          if (profile.isEmpty()) return idealDist
+
+          val idealX = (seg.right - localOffset).coerceIn(seg.left, seg.right)
+          val searchRadius = (avgWordLen * 0.32f).coerceAtMost(segLen * 0.45f)
+          val minX = (idealX - searchRadius).coerceAtLeast(seg.left + 0.004f)
+          val maxX = (idealX + searchRadius).coerceAtMost(seg.right - 0.004f)
+          if (minX >= maxX) return idealDist
+
+          val bins = profile.size
+          val minBin = (minX * bins).toInt().coerceIn(0, bins - 1)
+          val maxBin = (maxX * bins).toInt().coerceIn(0, bins - 1)
+          val idealBin = (idealX * bins).toInt().coerceIn(minBin, maxBin)
+
+          var bestBin = idealBin
+          var bestScore = Float.MAX_VALUE
+          val span = (maxBin - minBin).coerceAtLeast(1).toFloat()
+          for (b in minBin..maxBin) {
+            val distNorm = kotlin.math.abs(b - idealBin) / span
+            val score = profile[b] + distNorm * 0.18f
+            if (score < bestScore) {
+              bestScore = score
+              bestBin = b
+            }
+          }
+          val snappedX = (bestBin + 0.5f) / bins.toFloat()
+          return (accum + (seg.right - snappedX)).coerceIn(0f, totalLen)
+        }
+        accum += segLen
+      }
+      return idealDist
+    }
+
+    val idealStart = (clampedWord - 1).toFloat() * avgWordLen
+    val idealEnd = clampedWord.toFloat() * avgWordLen
+    val snappedStart = if (clampedWord == 1) 0f else snapDistance(idealStart)
+    val snappedEnd = if (clampedWord == totalWords) totalLen else snapDistance(idealEnd)
+    val (startDist, endDist) = if (snappedEnd > snappedStart + 0.005f) {
+      snappedStart to snappedEnd
+    } else {
+      idealStart to idealEnd
+    }
+
+    val result = mutableListOf<AyahHighlight>()
+    var accum = 0f
+    for (seg in cleanSegments) {
+      val segLen = (seg.right - seg.left).coerceAtLeast(0f)
+      val segStart = accum
+      val segEnd = accum + segLen
+      val overlapStart = maxOf(startDist, segStart)
+      val overlapEnd = minOf(endDist, segEnd)
+      if (overlapEnd > overlapStart + 0.002f) {
+        val wordRight = (seg.right - (overlapStart - segStart)).coerceIn(seg.left, seg.right)
+        val wordLeft = (seg.right - (overlapEnd - segStart)).coerceIn(seg.left, wordRight)
+        if (wordRight > wordLeft + 0.002f) {
+          result.add(seg.copy(left = wordLeft, right = wordRight))
+        }
+      }
+      accum = segEnd
+    }
+    return result
+  }
+
   private fun isAyahWithin(sura: Int, ayah: Int, start: SuraAyah, end: SuraAyah): Boolean {
     return SuraAyah(sura, ayah) in start..end
   }
 
-  private suspend fun linesForPage(page: Int): ImmutableList<LineModel> {
+  private fun computeLineInkProfile(alphaBitmap: Bitmap): FloatArray {
+    val bins = 360
+    val profile = FloatArray(bins)
+    runCatching {
+      val width = alphaBitmap.width
+      val height = alphaBitmap.height
+      if (width <= 0 || height <= 0 || alphaBitmap.config != Bitmap.Config.ALPHA_8) {
+        return profile
+      }
+      val rowBytes = alphaBitmap.rowBytes
+      val buffer = java.nio.ByteBuffer.allocate(alphaBitmap.byteCount)
+      alphaBitmap.copyPixelsToBuffer(buffer)
+      val bytes = buffer.array()
+      val yStart = (height * 22) / 100
+      val yEnd = (height * 78) / 100
+      var maxVal = 1f
+      var y = yStart
+      while (y < yEnd) {
+        val rowOffset = y * rowBytes
+        for (b in 0 until bins) {
+          val x = (b * width) / bins
+          val idx = rowOffset + x
+          if (idx in bytes.indices) {
+            profile[b] += (bytes[idx].toInt() and 0xFF).toFloat()
+          }
+        }
+        y += 2
+      }
+      for (b in 0 until bins) {
+        if (profile[b] > maxVal) maxVal = profile[b]
+      }
+      for (b in 0 until bins) {
+        profile[b] /= maxVal
+      }
+    }
+    return profile
+  }
+
+  private suspend fun linesForPage(page: Int): Pair<ImmutableList<LineModel>, Map<Int, FloatArray>> {
     return withContext(Dispatchers.IO) {
       val lines = mutableListOf<LineModel>()
+      val inkProfiles = mutableMapOf<Int, FloatArray>()
       val whence = quranFileManager.quranImagesDirectory()
       for (lineNumber in 1..15) {
         val file = File(File(whence, page.toString()), "$lineNumber.png")
@@ -379,6 +542,7 @@ class QuranLineByLinePresenter @Inject constructor(
         if (sourceBitmap != null) {
           val bitmap = sourceBitmap.extractAlpha()
           sourceBitmap.recycle()
+          inkProfiles[lineNumber - 1] = computeLineInkProfile(bitmap)
           lines.add(LineModel(lineNumber - 1, bitmap.asImageBitmap()))
         } else {
           val status = if (file.exists()) {
@@ -389,7 +553,7 @@ class QuranLineByLinePresenter @Inject constructor(
           throw MissingLineByLineImagesException("Failed to load line $lineNumber for page $page - file $status")
         }
       }
-      lines.toImmutableList()
+      lines.toImmutableList() to inkProfiles
     }
   }
 

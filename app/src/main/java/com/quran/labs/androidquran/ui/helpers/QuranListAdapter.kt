@@ -144,12 +144,14 @@ class QuranListAdapter(
 
       when {
         item.juzType != null -> {
+          title.typeface = android.graphics.Typeface.DEFAULT_BOLD
+          title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16.5f)
+          title.includeFontPadding = true
           image.setImageDrawable(
             JuzView(context, item.juzType, item.juzOverlayText)
           )
           image.visibility = View.VISIBLE
           number.visibility = View.GONE
-          suraCalligraphy?.visibility = View.GONE
         }
         item.imageResource == null -> {
           number.visibility = View.VISIBLE
@@ -163,17 +165,22 @@ class QuranListAdapter(
             }
           }
           val tf = com.quran.labs.androidquran.ui.util.SuraCalligraphyUtil.typeface(context)
-          if (tf != null && item.sura in 1..114 && suraCalligraphy != null) {
-            suraCalligraphy.typeface = tf
-            suraCalligraphy.text = com.quran.labs.androidquran.ui.util.SuraCalligraphyUtil.suraGlyph(item.sura)
-            suraCalligraphy.visibility = View.VISIBLE
+          if (tf != null && item.sura in 1..114) {
+            title.typeface = tf
+            title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 26f)
+            title.includeFontPadding = false
+            title.text = com.quran.labs.androidquran.ui.util.SuraCalligraphyUtil.suraGlyph(item.sura)
             pageNumber.visibility = View.GONE
           } else {
-            suraCalligraphy?.visibility = View.GONE
+            title.typeface = android.graphics.Typeface.DEFAULT_BOLD
+            title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16.5f)
+            title.includeFontPadding = true
           }
         }
         else -> {
-          suraCalligraphy?.visibility = View.GONE
+          title.typeface = android.graphics.Typeface.DEFAULT_BOLD
+          title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16.5f)
+          title.includeFontPadding = true
           image.setImageResource(item.imageResource)
           if (item.imageFilterColorResource == null) {
             image.colorFilter = null
@@ -274,7 +281,6 @@ class QuranListAdapter(
     val number: TextView = itemView.findViewById(R.id.suraNumber)
     val image: ImageView = itemView.findViewById(R.id.rowIcon)
     val tags: TagsViewGroup = itemView.findViewById(R.id.tags)
-    val suraCalligraphy: TextView? = itemView.findViewById(R.id.suraCalligraphy)
   }
 
   interface QuranTouchListener {

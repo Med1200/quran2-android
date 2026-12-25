@@ -84,7 +84,8 @@ constructor(
         enforceRange,
         playbackSpeed,
         stream,
-        audioPath
+        audioPath,
+        wordHighlighting = true
       )
       play(audioRequest)
     }
@@ -224,7 +225,7 @@ constructor(
     }
 
     val dbName = qari.databaseName + AudioUtils.ZIP_EXTENSION
-    return quranFileUtils.gaplessDatabaseRootUrl + "/" + dbName
+    return quranFileUtils.gaplessDatabaseRootUrl.trimEnd('/') + "/" + dbName
   }
 
   override fun bind(what: AudioPresenterScreen) {

@@ -54,7 +54,9 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.text.TextOutput
 import androidx.media3.exoplayer.video.VideoRendererEventListener
+import android.util.SparseArray
 import com.quran.data.core.QuranInfo
+import com.quran.data.model.SuraAyah
 import com.quran.labs.androidquran.QuranApplication
 import com.quran.labs.androidquran.R
 import com.quran.labs.androidquran.common.audio.model.playback.AudioRequest
@@ -74,6 +76,7 @@ import com.quran.labs.androidquran.ui.PagerActivity
 import com.quran.labs.androidquran.util.AudioUtils
 import com.quran.labs.androidquran.util.NotificationChannelUtil.setupNotificationChannel
 import com.quran.labs.androidquran.util.QuranSettings
+import com.quran.mobile.mapper.imlaei.data.ImlaeiUthmaniMapper
 import dev.zacsweers.metro.Inject
 import io.reactivex.rxjava3.core.Maybe
 import io.reactivex.rxjava3.disposables.CompositeDisposable
@@ -153,6 +156,8 @@ class AudioService : Service(), Player.Listener {
   private var displayIcon: Bitmap? = null
   private var gaplessSuraData: SuraTimings = SuraTimings.EMPTY
   private var currentWord: Int? = null
+  private var wordCountSura: Int = 0
+  private var suraWordCounts: SparseArray<Int> = SparseArray()
   private val compositeDisposable = CompositeDisposable()
   private lateinit var scope: CoroutineScope
 
@@ -173,6 +178,9 @@ class AudioService : Service(), Player.Listener {
 
   @Inject
   lateinit var quranSettings: QuranSettings
+
+  @Inject
+  lateinit var imlaeiUthmaniMapper: ImlaeiUthmaniMapper
 
   private inner class ServiceHandler(looper: Looper) : Handler(looper) {
     override fun handleMessage(msg: Message) {
@@ -418,10 +426,31 @@ class AudioService : Service(), Player.Listener {
     }
   }
 
+  private suspend fun ensureSuraWordCounts(sura: Int) {
+    if (wordCountSura == sura && suraWordCounts.size() > 0) return
+    val maxAyahs = quranInfo.getNumberOfAyahs(sura)
+    if (maxAyahs <= 0) return
+    val alignments = runCatching {
+      imlaeiUthmaniMapper.mapWords(SuraAyah(sura, 1), SuraAyah(sura, maxAyahs))
+    }.getOrDefault(emptyList())
+    val counts = SparseArray<Int>()
+    for (alignment in alignments) {
+      if (alignment.sura == sura) {
+        val prev = counts.get(alignment.ayah, 0)
+        if (alignment.audioWordNumber > prev) {
+          counts.put(alignment.ayah, alignment.audioWordNumber)
+        }
+      }
+    }
+    suraWordCounts = counts
+    wordCountSura = sura
+  }
+
   private suspend fun updateGaplessData(databasePath: String, sura: Int): SuraTimings {
     // note - we rely on the cache from timing repository instead of checking the cache here
     // because we do not have a variable for the database path here.
     val timings = timingRepository.timings(databasePath, sura)
+    ensureSuraWordCounts(sura)
     gaplessSura = sura
     gaplessSuraData = timings
     return timings
@@ -548,7 +577,7 @@ class AudioService : Service(), Player.Listener {
       if (localAudioRequest?.wordHighlighting == true) {
         val wordTimings = gaplessSuraData.wordTimings[updatedAyah]
         if (wordTimings != null && wordTimings.isNotEmpty()) {
-          // find the current word based on position
+          // Exact millisecond word timings from schema v2 audio database
           val updatedWordIndex = wordTimings.indexOfLast { it.startTime <= pos }
           val nextWordIndex = if (updatedWordIndex >= 0) {
             updatedWordIndex + 1
@@ -569,8 +598,28 @@ class AudioService : Service(), Player.Listener {
             null
           }
         } else {
-          // no word timings available, clear current word
-          currentWord = null
+          // Smooth proportional word-by-word progression fallback for v1 gapless databases
+          val wordCount = if (wordCountSura == sura) suraWordCounts.get(updatedAyah, 0) else 0
+          val ayahStart = gaplessSuraData.ayahTimings[updatedAyah]
+          val rawAyahEnd = if (updatedAyah < maxAyahs) {
+            gaplessSuraData.ayahTimings[updatedAyah + 1]
+          } else {
+            val endMarker = gaplessSuraData.ayahTimings[999]
+            if (endMarker > ayahStart) endMarker else localPlayer.duration
+          }
+          val ayahDuration = rawAyahEnd - ayahStart
+          if (wordCount > 0 && ayahDuration > 0 && pos >= ayahStart) {
+            val fraction = ((pos - ayahStart).toFloat() / ayahDuration.toFloat()).coerceIn(0f, 0.9999f)
+            val wordIndex = (fraction * wordCount).toInt() + 1
+            currentWord = wordIndex.coerceIn(1, wordCount)
+            if (wordIndex < wordCount) {
+              val nextWordStart = ayahStart + (wordIndex.toLong() * ayahDuration) / wordCount
+              val timeDelta = (nextWordStart - pos).coerceIn(50, 10000)
+              nextUpdateDelay = (timeDelta / localAudioRequest.playbackSpeed).toLong()
+            }
+          } else {
+            currentWord = null
+          }
         }
       } else {
         // word highlighting disabled, clear current word
@@ -599,6 +648,30 @@ class AudioService : Service(), Player.Listener {
       }
       // if we're on the last ayah, don't do anything - let the file
       // complete on its own to avoid getCurrentPosition() bugs.
+    } else if (localPlayer != null && localAudioQueue != null && audioRequest?.isGapless() == false && audioRequest?.wordHighlighting == true) {
+      // Word-by-word progression for gapped (per-ayah) Qaris
+      val gappedSura = localAudioQueue.getCurrentSura()
+      val gappedAyah = localAudioQueue.getCurrentAyah()
+      val duration = localPlayer.duration
+      val pos = localPlayer.currentPosition
+      val wordCount = if (wordCountSura == gappedSura) suraWordCounts.get(gappedAyah, 0) else 0
+      if (wordCount > 0 && duration > 0 && localPlayer.isPlaying) {
+        val fraction = (pos.toFloat() / duration.toFloat()).coerceIn(0f, 0.9999f)
+        val wordIndex = (fraction * wordCount).toInt() + 1
+        val prevWord = currentWord
+        currentWord = wordIndex.coerceIn(1, wordCount)
+        if (currentWord != prevWord) {
+          notifyAyahChanged()
+        }
+        if (wordIndex < wordCount) {
+          val nextWordStart = (wordIndex.toLong() * duration) / wordCount
+          val speed = audioRequest?.playbackSpeed ?: 1f
+          val delay = ((nextWordStart - pos).coerceIn(50, 10000) / speed).toLong()
+          serviceHandler.sendEmptyMessageDelayed(MSG_UPDATE_AUDIO_POS, delay)
+        }
+      } else if (localPlayer.isPlaying) {
+        serviceHandler.sendEmptyMessageDelayed(MSG_UPDATE_AUDIO_POS, 150)
+      }
     }
   }
 
@@ -850,9 +923,10 @@ class AudioService : Service(), Player.Listener {
       processUpdatePlaybackSpeed(speed)
     }
 
-    if (audioRequest?.isGapless() == true && !playerOverride) {
+    if ((audioRequest?.isGapless() == true || audioRequest?.wordHighlighting == true) && !playerOverride) {
       Timber.d("configAndStartExoPlayer: restarting position updates")
-      serviceHandler.sendEmptyMessageDelayed(MSG_UPDATE_AUDIO_POS, 200)
+      serviceHandler.removeMessages(MSG_UPDATE_AUDIO_POS)
+      serviceHandler.sendEmptyMessageDelayed(MSG_UPDATE_AUDIO_POS, 100)
     }
   }
 
@@ -888,6 +962,11 @@ class AudioService : Service(), Player.Listener {
           scope.launch {
             val timings = updateGaplessData(dbPath, localAudioQueue.getCurrentSura())
             playAudio(playRepeatSeparator, timings)
+          }
+        } else if (localAudioRequest.wordHighlighting) {
+          scope.launch {
+            ensureSuraWordCounts(localAudioQueue.getCurrentSura())
+            playAudio(playRepeatSeparator, null)
           }
         } else {
           playAudio(playRepeatSeparator, null)

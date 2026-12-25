@@ -4,9 +4,11 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import kotlin.math.ceil
 
 @Composable
@@ -22,6 +24,12 @@ fun Highlight(lineId: Int, left: Float, right: Float, lineRatio: Float, color: C
     val y = (yStart + lineHeightWithoutOverlap * lineId)
 
     val x = left * this.size.width
-    drawRect(color, Offset(x, y), Size(highlightWidth, lineHeightWithoutOverlap))
+    val radius = 6.dp.toPx()
+    drawRoundRect(
+      color = color,
+      topLeft = Offset(x, y),
+      size = Size(highlightWidth, lineHeightWithoutOverlap),
+      cornerRadius = CornerRadius(radius, radius)
+    )
   }
 }
