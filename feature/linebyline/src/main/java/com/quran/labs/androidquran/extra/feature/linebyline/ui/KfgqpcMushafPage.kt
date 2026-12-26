@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -31,12 +32,15 @@ import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -83,6 +87,8 @@ fun KfgqpcMushafPage(
   onClick: () -> Unit
 ) {
   val context = LocalContext.current
+  val density = LocalDensity.current
+  val textMeasurer = rememberTextMeasurer()
   val isNightMode = displaySettings.isNightMode
   val bgBrightness = displaySettings.nightModeBackgroundBrightness
   val adjustedBrightness = (50 * ln1p(bgBrightness.toDouble()) + displaySettings.textBrightness).toInt()
@@ -130,19 +136,27 @@ fun KfgqpcMushafPage(
     list
   }
 
-  // Dynamic font size so short pages (1 & 2) look grand and dense 15-line pages fit cleanly on screen
-  val totalChars = remember(verses) { verses.sumOf { it.text.length } }
-  val fontSizeSp = remember(page, totalChars) {
-    when {
-      page <= 2 -> 25.5f
-      totalChars < 420 -> 24.5f
-      totalChars < 650 -> 23.0f
-      totalChars < 900 -> 21.5f
-      totalChars < 1150 -> 20.0f
-      else -> 18.8f
+  val basmalahAnnotated = remember(allahRedColor) {
+    buildBasmalahAnnotated("بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ", allahRedColor)
+  }
+
+  val sectionAnnotatedTexts = remember(
+    sections,
+    activeAudioAyah,
+    activeAudioWord,
+    isNightMode
+  ) {
+    sections.map { (_, suraVerses) ->
+      buildVersesAnnotated(
+        verses = suraVerses,
+        activeAudioAyah = activeAudioAyah,
+        activeAudioWord = activeAudioWord,
+        allahRedColor = allahRedColor,
+        activeWordGreen = activeWordGreen,
+        activeAyahBg = activeAyahBg
+      )
     }
   }
-  val lineHeightSp = fontSizeSp * 1.62f
 
   val headerColorFilter = if (isNightMode) {
     ColorFilter.colorMatrix(
@@ -170,7 +184,7 @@ fun KfgqpcMushafPage(
         )
         .padding(top = topInset + 4.dp, bottom = bottomInset + 4.dp)
     ) {
-      // Top Mushaf Header
+      // Top Mushaf Header (always fixed & protected)
       if (displaySettings.showHeaderFooter) {
         QuranHeaderFooter(
           left = displayText.juzAreaText,
@@ -180,96 +194,178 @@ fun KfgqpcMushafPage(
         )
       }
 
-      // Main Mushaf Body
-      Column(
+      // Main Mushaf Body: fills 100% of available height between top header and bottom page number
+      BoxWithConstraints(
         modifier = Modifier
           .fillMaxWidth()
           .weight(1f)
-          .verticalScroll(rememberScrollState())
-          .padding(horizontal = 16.dp, vertical = 4.dp),
-        verticalArrangement = if (page <= 2) Arrangement.Center else Arrangement.Top
+          .padding(horizontal = 14.dp, vertical = 2.dp)
       ) {
-        sections.forEach { (suraNum, suraVerses) ->
-          val startsSura = suraVerses.firstOrNull()?.ayah == 1
-          if (startsSura) {
-            Spacer(modifier = Modifier.height(4.dp))
-            Box(
-              modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp),
-              contentAlignment = Alignment.Center
-            ) {
-              Image(
-                bitmap = suraHeaderBitmap,
-                contentDescription = null,
-                contentScale = ContentScale.FillBounds,
-                colorFilter = headerColorFilter,
-                modifier = Modifier.fillMaxSize()
-              )
-              if (suraTitleFont != null && suraNum in 1..114) {
-                Text(
-                  text = KfgqpcMushafRepository.suraCalligraphyGlyph(suraNum),
+        val availWidthPx = constraints.maxWidth.coerceAtLeast(1)
+        val availHeightPx = constraints.maxHeight.coerceAtLeast(1)
+        val bannerHeightDp = 46.dp
+        val bannerHeightPx = with(density) { bannerHeightDp.roundToPx() }
+        val smallGapPx = with(density) { 4.dp.roundToPx() }
+        val basmalahPadPx = with(density) { 6.dp.roundToPx() }
+        val sectionBottomPx = with(density) { 4.dp.roundToPx() }
+        val align = if (page <= 2) TextAlign.Center else TextAlign.Justify
+
+        val (fittedFontSp, fittedLineHeightSp) = remember(
+          sections,
+          editionId,
+          page,
+          availWidthPx,
+          availHeightPx
+        ) {
+          if (sections.isEmpty()) {
+            21f to (21f * 1.6f)
+          } else {
+            val plainTexts = sections.map { (_, suraVerses) ->
+              suraVerses.joinToString(" ") { it.text }
+            }
+            val measureHeight: (Float, Float) -> Int = { fontSp, lineMult ->
+              var total = 0
+              sections.forEachIndexed { idx, (suraNum, suraVerses) ->
+                val startsSura = suraVerses.firstOrNull()?.ayah == 1
+                if (startsSura) {
+                  total += smallGapPx + bannerHeightPx
+                  if (suraNum != 1 && suraNum != 9) {
+                    val basResult = textMeasurer.measure(
+                      text = "بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ",
+                      style = TextStyle(
+                        fontFamily = fontFamily,
+                        fontSize = (fontSp * 0.94f).sp,
+                        lineHeight = (fontSp * 1.4f).sp,
+                        textAlign = TextAlign.Center
+                      ),
+                      constraints = Constraints(maxWidth = availWidthPx)
+                    )
+                    total += basResult.size.height + basmalahPadPx
+                  } else {
+                    total += smallGapPx
+                  }
+                }
+                val textResult = textMeasurer.measure(
+                  text = plainTexts[idx],
                   style = TextStyle(
-                    fontFamily = suraTitleFont,
-                    fontSize = 27.sp,
-                    color = textColor,
-                    textAlign = TextAlign.Center
-                  )
+                    fontFamily = fontFamily,
+                    fontSize = fontSp.sp,
+                    lineHeight = (fontSp * lineMult).sp,
+                    textAlign = align
+                  ),
+                  constraints = Constraints(maxWidth = availWidthPx)
                 )
+                total += textResult.size.height + sectionBottomPx
               }
+              total
             }
 
-            // Basmalah for all Suras except Al-Fatihah (included as ayah 1) and At-Tawbah (9)
-            if (suraNum != 1 && suraNum != 9) {
-              val basmalah = remember(allahRedColor) {
-                buildBasmalahAnnotated("بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ", allahRedColor)
+            // 1. Binary search largest fontSizeSp that fits vertically with authentic 1.52x line height
+            var lo = 13.5f
+            var hi = if (page <= 2) 30.0f else 34.0f
+            val baseLineMult = 1.52f
+            repeat(8) {
+              val mid = (lo + hi) * 0.5f
+              if (measureHeight(mid, baseLineMult) <= availHeightPx) {
+                lo = mid
+              } else {
+                hi = mid
               }
+            }
+            val bestFontSp = lo
+
+            // 2. For standard pages (3..604), expand line height cleanly to fill 97-100% of height
+            var bestLineMult = baseLineMult
+            if (page > 2) {
+              var mLo = baseLineMult
+              var mHi = 2.15f
+              repeat(6) {
+                val mMid = (mLo + mHi) * 0.5f
+                if (measureHeight(bestFontSp, mMid) <= availHeightPx) {
+                  mLo = mMid
+                } else {
+                  mHi = mMid
+                }
+              }
+              bestLineMult = mLo
+            }
+
+            bestFontSp to (bestFontSp * bestLineMult)
+          }
+        }
+
+        Column(
+          modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
+          verticalArrangement = if (page <= 2) Arrangement.Center else Arrangement.SpaceBetween
+        ) {
+          sections.forEachIndexed { idx, (suraNum, suraVerses) ->
+            Column(modifier = Modifier.fillMaxWidth()) {
+              val startsSura = suraVerses.firstOrNull()?.ayah == 1
+              if (startsSura) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Box(
+                  modifier = Modifier
+                    .fillMaxWidth()
+                    .height(bannerHeightDp),
+                  contentAlignment = Alignment.Center
+                ) {
+                  Image(
+                    bitmap = suraHeaderBitmap,
+                    contentDescription = null,
+                    contentScale = ContentScale.FillBounds,
+                    colorFilter = headerColorFilter,
+                    modifier = Modifier.fillMaxSize()
+                  )
+                  if (suraTitleFont != null && suraNum in 1..114) {
+                    Text(
+                      text = KfgqpcMushafRepository.suraCalligraphyGlyph(suraNum),
+                      style = TextStyle(
+                        fontFamily = suraTitleFont,
+                        fontSize = 27.sp,
+                        color = textColor,
+                        textAlign = TextAlign.Center
+                      )
+                    )
+                  }
+                }
+
+                // Basmalah for all Suras except Al-Fatihah (included as ayah 1) and At-Tawbah (9)
+                if (suraNum != 1 && suraNum != 9) {
+                  Text(
+                    text = basmalahAnnotated,
+                    style = TextStyle(
+                      fontFamily = fontFamily,
+                      fontSize = (fittedFontSp * 0.94f).sp,
+                      lineHeight = (fittedFontSp * 1.4f).sp,
+                      color = textColor,
+                      textAlign = TextAlign.Center
+                    ),
+                    modifier = Modifier
+                      .fillMaxWidth()
+                      .padding(top = 2.dp, bottom = 4.dp)
+                  )
+                } else {
+                  Spacer(modifier = Modifier.height(4.dp))
+                }
+              }
+
               Text(
-                text = basmalah,
+                text = sectionAnnotatedTexts.getOrElse(idx) { AnnotatedString("") },
                 style = TextStyle(
                   fontFamily = fontFamily,
-                  fontSize = (fontSizeSp * 0.96f).sp,
+                  fontSize = fittedFontSp.sp,
+                  lineHeight = fittedLineHeightSp.sp,
                   color = textColor,
-                  textAlign = TextAlign.Center
+                  textAlign = align
                 ),
                 modifier = Modifier
                   .fillMaxWidth()
-                  .padding(top = 4.dp, bottom = 6.dp)
+                  .padding(bottom = 4.dp)
               )
-            } else {
-              Spacer(modifier = Modifier.height(6.dp))
             }
           }
-
-          val annotatedParagraph = remember(
-            suraVerses,
-            activeAudioAyah,
-            activeAudioWord,
-            isNightMode
-          ) {
-            buildVersesAnnotated(
-              verses = suraVerses,
-              activeAudioAyah = activeAudioAyah,
-              activeAudioWord = activeAudioWord,
-              allahRedColor = allahRedColor,
-              activeWordGreen = activeWordGreen,
-              activeAyahBg = activeAyahBg
-            )
-          }
-
-          Text(
-            text = annotatedParagraph,
-            style = TextStyle(
-              fontFamily = fontFamily,
-              fontSize = fontSizeSp.sp,
-              lineHeight = lineHeightSp.sp,
-              color = textColor,
-              textAlign = if (page <= 2) TextAlign.Center else TextAlign.Justify
-            ),
-            modifier = Modifier
-              .fillMaxWidth()
-              .padding(bottom = 8.dp)
-          )
         }
       }
 

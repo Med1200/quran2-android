@@ -1,13 +1,19 @@
 package com.quran.mobile.linebyline.ui.renderer.composable
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.quran.mobile.linebyline.ui.renderer.calculator.QuranPageCalculator
 import com.quran.mobile.linebyline.ui.renderer.calculator.SidelinesWrapperCalculator
 
@@ -27,6 +33,14 @@ fun QuranNonScrollablePage(
     innerCalculator
   }
 
+  val density = LocalDensity.current
+  val topInsetPx = with(density) {
+    (WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 4.dp).roundToPx()
+  }
+  val bottomInsetPx = with(density) {
+    (WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 4.dp).roundToPx()
+  }
+
   Layout(
     content = {
       header()
@@ -37,7 +51,8 @@ fun QuranNonScrollablePage(
       }
     }
   ) { measurables, constraints ->
-    val measurements = calculator.calculate(constraints.maxWidth, constraints.maxHeight)
+    val safeHeight = (constraints.maxHeight - topInsetPx - bottomInsetPx).coerceAtLeast(1)
+    val measurements = calculator.calculate(constraints.maxWidth, safeHeight)
     val headerFooterMeasurements = constraints.copy(
       minWidth = measurements.headerFooterWidth,
       maxWidth = measurements.headerFooterWidth,
@@ -67,16 +82,14 @@ fun QuranNonScrollablePage(
     layout(constraints.maxWidth, constraints.maxHeight) {
       val nonSidelinesWidth = constraints.maxWidth - measurements.sidelinesWidth
       val sidelinesStartDelta = if (showSidelines && page % 2 == 1) measurements.sidelinesWidth else 0
-      val headerTop =
-        (constraints.maxHeight - headerPlaceable.height - pagePlaceable.height - headerPlaceable.height) / 2
+      val headerTop = topInsetPx
       val headerHorizontal = sidelinesStartDelta + (nonSidelinesWidth - headerPlaceable.width) / 2
       headerPlaceable.place(headerHorizontal, headerTop)
       val pageHorizontal = sidelinesStartDelta + (nonSidelinesWidth - pagePlaceable.width) / 2
       pagePlaceable.place(pageHorizontal, headerTop + headerPlaceable.measuredHeight)
-      footerPlaceable.place(
-        headerHorizontal,
-        headerTop + headerPlaceable.measuredHeight + pagePlaceable.measuredHeight
-      )
+      val footerTop = (constraints.maxHeight - bottomInsetPx - footerPlaceable.measuredHeight)
+        .coerceAtLeast(headerTop + headerPlaceable.measuredHeight + pagePlaceable.measuredHeight)
+      footerPlaceable.place(headerHorizontal, footerTop)
 
       if (sidelinesPlaceable != null) {
         val sidelinesHorizontal = if (sidelinesStartDelta > 0) {

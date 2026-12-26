@@ -60,7 +60,8 @@ object KfgqpcMushafRepository {
 
   fun suraCalligraphyGlyph(sura: Int): String {
     if (sura !in 1..114) return ""
-    val codePoint = 0xE904 + (sura - 1)
+    val i = sura - 1
+    val codePoint = 0xFB8D + i + if (i >= 37) 0x21 else 0
     return String(Character.toChars(codePoint))
   }
 
