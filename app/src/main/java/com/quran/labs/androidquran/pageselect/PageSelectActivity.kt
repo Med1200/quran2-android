@@ -28,6 +28,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -44,6 +47,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -219,6 +223,8 @@ private fun PageSelectScreen(
       } else {
         val initialIndex = items.indexOfFirst { it.pageType == currentPageType }.coerceAtLeast(0)
         val pagerState = rememberPagerState(initialPage = initialIndex) { items.size }
+        val chipListState = rememberLazyListState()
+        val uiScope = rememberCoroutineScope()
 
         LaunchedEffect(items.size, currentPageType) {
           val idx = items.indexOfFirst { it.pageType == currentPageType }
@@ -227,8 +233,57 @@ private fun PageSelectScreen(
           }
         }
 
+        LaunchedEffect(pagerState.currentPage) {
+          if (items.isNotEmpty()) {
+            chipListState.animateScrollToItem(pagerState.currentPage.coerceIn(0, items.lastIndex))
+          }
+        }
+
         val activeItem = items[pagerState.currentPage.coerceIn(0, items.lastIndex)]
         val isCurrentActive = activeItem.pageType == currentPageType
+
+        // Quick Qiraat / Edition selector strip
+        LazyRow(
+          state = chipListState,
+          contentPadding = PaddingValues(horizontal = 20.dp),
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 10.dp)
+        ) {
+          itemsIndexed(items) { idx, chipItem ->
+            val selected = idx == pagerState.currentPage
+            val shortLabel = when (chipItem.pageType) {
+              "madani_1441_lines" -> if (isRtl) "المدينة ١٤٤١" else "Madani 1441"
+              "new_madani_1439_lines" -> if (isRtl) "المدينة ١٤٣٩" else "Madani 1439"
+              "kfgqpc_hafs" -> if (isRtl) "حفص (المجمع)" else "Hafs"
+              "kfgqpc_warsh" -> if (isRtl) "ورش" else "Warsh"
+              "kfgqpc_qaloon" -> if (isRtl) "قالون" else "Qaloon"
+              "kfgqpc_shouba" -> if (isRtl) "شعبة" else "Shubah"
+              "kfgqpc_doori" -> if (isRtl) "الدوري" else "Ad-Duri"
+              "kfgqpc_soosi" -> if (isRtl) "السوسي" else "As-Susi"
+              "kfgqpc_bazzi" -> if (isRtl) "البزي" else "Al-Bazzi"
+              "kfgqpc_qumbul" -> if (isRtl) "قنبل" else "Qunbul"
+              else -> chipItem.pageType
+            }
+            Surface(
+              shape = RoundedCornerShape(999.dp),
+              color = if (selected) emerald else badgeBg,
+              border = if (selected) null else BorderStroke(1.dp, cardStroke),
+              modifier = Modifier.clickable {
+                uiScope.launch { pagerState.animateScrollToPage(idx) }
+              }
+            ) {
+              Text(
+                text = shortLabel,
+                color = if (selected) Color.White else titleColor,
+                fontSize = 13.sp,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+              )
+            }
+          }
+        }
 
         // Hero Mushaf Preview Pager
         HorizontalPager(

@@ -40,7 +40,24 @@ constructor(
       File(outputPath, ".nomedia").createNewFile()
     }
 
-    val data = pageTypes.map {
+    val preferredOrder = listOf(
+      "madani_1441_lines",
+      "new_madani_1439_lines",
+      "kfgqpc_hafs",
+      "kfgqpc_warsh",
+      "kfgqpc_qaloon",
+      "kfgqpc_shouba",
+      "kfgqpc_doori",
+      "kfgqpc_soosi",
+      "kfgqpc_bazzi",
+      "kfgqpc_qumbul"
+    )
+    val orderedEntries = pageTypes.entries.sortedBy { entry ->
+      val idx = preferredOrder.indexOf(entry.key)
+      if (idx >= 0) idx else Int.MAX_VALUE
+    }
+
+    val data = orderedEntries.map {
       val provider = it.value
       val downloadedImage = if (it.key.startsWith("kfgqpc_")) {
         null

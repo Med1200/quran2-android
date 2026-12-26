@@ -168,7 +168,10 @@ class QuranDataPresenter @Inject internal constructor(
       }
 
       val pageType = quranSettings.pageType
-      if (!quranSettings.didCheckPartialImages(pageType) && !pageType.endsWith("lines")) {
+      if (!quranSettings.didCheckPartialImages(pageType) &&
+        !pageType.endsWith("lines") &&
+        !pageType.startsWith("kfgqpc_")
+      ) {
         Timber.d("enqueuing work for $pageType...")
 
         // setup check pages task
@@ -200,7 +203,9 @@ class QuranDataPresenter @Inject internal constructor(
     return Single.fromCallable {
       val width = quranScreenInfo.widthParam
       val tabletWidth = quranScreenInfo.tabletWidthParam
-      if (quranPageProvider.pageType().startsWith("kfgqpc_")) {
+      if (quranPageProvider.pageType().startsWith("kfgqpc_") ||
+        quranSettings.pageType.startsWith("kfgqpc_")
+      ) {
         return@fromCallable QuranDataStatus(width, tabletWidth, true, true, null, totalPages)
       }
       val havePortrait = quranFileUtils.haveAllImages(width, totalPages, true)
@@ -222,7 +227,9 @@ class QuranDataPresenter @Inject internal constructor(
 
   @WorkerThread
   private fun checkPatchStatus(quranDataStatus: QuranDataStatus): QuranDataStatus {
-    if (quranPageProvider.pageType().startsWith("kfgqpc_")) {
+    if (quranPageProvider.pageType().startsWith("kfgqpc_") ||
+      quranSettings.pageType.startsWith("kfgqpc_")
+    ) {
       return quranDataStatus
     }
     // only need patches if we have all the pages
