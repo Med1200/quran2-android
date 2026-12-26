@@ -89,3 +89,48 @@ class Madani1441LinesPageProvider : NewMadaniPageProvider() {
   override fun getPreviewTitle(): Int = R.string.madani_1441_lines_title
   override fun getPreviewDescription(): Int = R.string.madani_1441_lines_description
 }
+
+open class KfgqpcVectorPageProvider(
+  private val editionKey: String,
+  private val titleRes: Int,
+  private val descRes: Int
+) : NewMadaniPageProvider() {
+  override fun getPageContentType(): PageContentType =
+    PageContentType.Line(ratio = 0.16111112f, lineHeight = 174, allowOverlapOfLines = true)
+  override fun pageType(): String = editionKey
+  override fun getFallbackPageType(): String? = null
+  override fun getPreviewTitle(): Int = titleRes
+  override fun getPreviewDescription(): Int = descRes
+}
+
+class KfgqpcHafsPageProvider : KfgqpcVectorPageProvider(
+  "kfgqpc_hafs", R.string.kfgqpc_hafs_title, R.string.kfgqpc_hafs_description
+)
+
+class KfgqpcWarshPageProvider : KfgqpcVectorPageProvider(
+  "kfgqpc_warsh", R.string.kfgqpc_warsh_title, R.string.kfgqpc_warsh_description
+)
+
+class KfgqpcQaloonPageProvider : KfgqpcVectorPageProvider(
+  "kfgqpc_qaloon", R.string.kfgqpc_qaloon_title, R.string.kfgqpc_qaloon_description
+)
+
+class KfgqpcShoubaPageProvider : KfgqpcVectorPageProvider(
+  "kfgqpc_shouba", R.string.kfgqpc_shouba_title, R.string.kfgqpc_shouba_description
+)
+
+class KfgqpcDooriPageProvider : KfgqpcVectorPageProvider(
+  "kfgqpc_doori", R.string.kfgqpc_doori_title, R.string.kfgqpc_doori_description
+)
+
+class KfgqpcSoosiPageProvider : KfgqpcVectorPageProvider(
+  "kfgqpc_soosi", R.string.kfgqpc_soosi_title, R.string.kfgqpc_soosi_description
+)
+
+class KfgqpcBazziPageProvider : KfgqpcVectorPageProvider(
+  "kfgqpc_bazzi", R.string.kfgqpc_bazzi_title, R.string.kfgqpc_bazzi_description
+)
+
+class KfgqpcQumbulPageProvider : KfgqpcVectorPageProvider(
+  "kfgqpc_qumbul", R.string.kfgqpc_qumbul_title, R.string.kfgqpc_qumbul_description
+)

@@ -253,10 +253,21 @@ private fun PageSelectScreen(
             }
           }
 
-          val editionBadge = when {
-            item.pageType.contains("1441") -> if (isRtl) "نسخة ١٤٤١ هـ" else "1441H Edition"
-            item.pageType.contains("1439") -> if (isRtl) "نسخة ١٤٣٩ هـ" else "1439H Edition"
-            else -> if (isRtl) "مصحف المدينة" else "Madani"
+          val isKfgqpc = item.pageType.startsWith("kfgqpc_")
+          val editionBadge = when (item.pageType) {
+            "kfgqpc_hafs" -> if (isRtl) "حفص • خط المجمع الحديث" else "Hafs • KFGQPC Offline"
+            "kfgqpc_warsh" -> if (isRtl) "ورش عن نافع • أوفلاين" else "Warsh • KFGQPC Offline"
+            "kfgqpc_qaloon" -> if (isRtl) "قالون عن نافع • أوفلاين" else "Qaloon • KFGQPC Offline"
+            "kfgqpc_shouba" -> if (isRtl) "شعبة عن عاصم • أوفلاين" else "Shubah • KFGQPC Offline"
+            "kfgqpc_doori" -> if (isRtl) "الدوري عن أبي عمرو • أوفلاين" else "Ad-Duri • KFGQPC Offline"
+            "kfgqpc_soosi" -> if (isRtl) "السوسي عن أبي عمرو • أوفلاين" else "As-Susi • KFGQPC Offline"
+            "kfgqpc_bazzi" -> if (isRtl) "البزي عن ابن كثير • أوفلاين" else "Al-Bazzi • KFGQPC Offline"
+            "kfgqpc_qumbul" -> if (isRtl) "قنبل عن ابن كثير • أوفلاين" else "Qunbul • KFGQPC Offline"
+            else -> when {
+              item.pageType.contains("1441") -> if (isRtl) "نسخة ١٤٤١ هـ" else "1441H Edition"
+              item.pageType.contains("1439") -> if (isRtl) "نسخة ١٤٣٩ هـ" else "1439H Edition"
+              else -> if (isRtl) "مصحف المدينة" else "Madani"
+            }
           }
 
           Surface(
@@ -317,18 +328,89 @@ private fun PageSelectScreen(
                   .background(if (isDark) Color(0xFF141816) else Color(0xFFFAF9F5)),
                 contentAlignment = Alignment.Center
               ) {
-                val bmp = bitmap
-                if (bmp != null) {
-                  Image(
-                    bitmap = bmp,
-                    contentDescription = stringResource(item.title),
-                    contentScale = ContentScale.Fit,
+                if (isKfgqpc) {
+                  val ctx = androidx.compose.ui.platform.LocalContext.current
+                  val editionId = com.quran.labs.androidquran.extra.feature.linebyline.kfgqpc.KfgqpcMushafRepository.editionIdFromPageType(item.pageType)
+                  val kfgqpcFont = androidx.compose.runtime.remember(editionId) {
+                    com.quran.labs.androidquran.extra.feature.linebyline.kfgqpc.KfgqpcMushafRepository.getFontFamily(ctx, editionId)
+                  }
+                  val previewVerses by produceState<List<com.quran.labs.androidquran.extra.feature.linebyline.kfgqpc.KfgqpcVerse>>(
+                    initialValue = emptyList(),
+                    key1 = editionId
+                  ) {
+                    value = withContext(Dispatchers.IO) {
+                      com.quran.labs.androidquran.extra.feature.linebyline.kfgqpc.KfgqpcMushafRepository
+                        .getVersesForPage(ctx, editionId, 604)
+                        .take(9)
+                    }
+                  }
+                  val previewTextColor = if (isDark) Color(0xFFF3F4F6) else Color(0xFF111827)
+                  val allahRed = if (isDark) Color(0xFFF87171) else Color(0xFFDC2626)
+                  val previewSample = androidx.compose.runtime.remember(previewVerses, isDark) {
+                    androidx.compose.ui.text.buildAnnotatedString {
+                      val sampleStr = if (previewVerses.isNotEmpty()) {
+                        previewVerses.joinToString(" ") { it.text }
+                      } else {
+                        "بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ ۝١ قُلۡ هُوَ ٱللَّهُ أَحَدٌ ۝١ ٱللَّهُ ٱلصَّمَدُ ۝٢ لَمۡ يَلِدۡ وَلَمۡ يُولَدۡ ۝٣ وَلَمۡ يَكُن لَّهُۥ كُفُوًا أَحَدُۢ ۝٤"
+                      }
+                      append(sampleStr)
+                      val diacritics = Regex("[\\u0610-\\u061A\\u064B-\\u065F\\u0670\\u06D6-\\u06ED\\u0640]")
+                      val targets = setOf("الله", "والله", "فالله", "بالله", "تالله", "لله", "ولله", "فلله", "اللهم")
+                      var idx = 0
+                      val len = sampleStr.length
+                      while (idx < len) {
+                        while (idx < len && (sampleStr[idx].isWhitespace() || sampleStr[idx] == '\u00A0')) idx++
+                        val s = idx
+                        while (idx < len && !sampleStr[idx].isWhitespace() && sampleStr[idx] != '\u00A0') idx++
+                        if (idx > s) {
+                          val norm = diacritics.replace(sampleStr.substring(s, idx), "")
+                            .replace('ٱ', 'ا').replace('آ', 'ا').replace('أ', 'ا').replace('إ', 'ا').replace("ء", "")
+                          if (norm in targets) {
+                            addStyle(androidx.compose.ui.text.SpanStyle(color = allahRed), s, idx)
+                          }
+                        }
+                      }
+                    }
+                  }
+
+                  Column(
                     modifier = Modifier
                       .fillMaxSize()
-                      .padding(6.dp)
-                  )
+                      .padding(horizontal = 16.dp, vertical = 14.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                  ) {
+                    Text(
+                      text = "بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ",
+                      fontFamily = kfgqpcFont,
+                      fontSize = 20.sp,
+                      color = emerald,
+                      textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                      text = previewSample,
+                      fontFamily = kfgqpcFont,
+                      fontSize = 21.sp,
+                      lineHeight = 35.sp,
+                      color = previewTextColor,
+                      textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
+                  }
                 } else {
-                  CircularProgressIndicator(color = emerald, strokeWidth = 2.5.dp)
+                  val bmp = bitmap
+                  if (bmp != null) {
+                    Image(
+                      bitmap = bmp,
+                      contentDescription = stringResource(item.title),
+                      contentScale = ContentScale.Fit,
+                      modifier = Modifier
+                        .fillMaxSize()
+                        .padding(6.dp)
+                    )
+                  } else {
+                    CircularProgressIndicator(color = emerald, strokeWidth = 2.5.dp)
+                  }
                 }
               }
             }

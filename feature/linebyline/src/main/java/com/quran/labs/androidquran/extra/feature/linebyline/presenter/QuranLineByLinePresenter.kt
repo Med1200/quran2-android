@@ -113,6 +113,46 @@ class QuranLineByLinePresenter @Inject constructor(
     }
   }
 
+  data class KfgqpcState(
+    val displayText: DisplayText,
+    val displaySettings: com.quran.labs.androidquran.extra.feature.linebyline.model.DisplaySettings,
+    val activeAudioAyah: SuraAyah?,
+    val activeAudioWord: Int?
+  )
+
+  fun emptyKfgqpcState(): KfgqpcState = KfgqpcState(
+    displayText = DisplayText(
+      quranPageInfo.suraName(page),
+      quranPageInfo.juz(page),
+      quranPageInfo.displayRub3(page),
+      manzilText = quranPageInfo.manzilForPage(page),
+      localizedPageText = quranPageInfo.localizedPage(page)
+    ),
+    displaySettings = com.quran.labs.androidquran.extra.feature.linebyline.model.EmptySettings,
+    activeAudioAyah = null,
+    activeAudioWord = null
+  )
+
+  fun loadKfgqpcState(): Flow<KfgqpcState> {
+    return combine(
+      lineByLineSettings.displaySettingsFlow,
+      audioStatusRepository.audioPlaybackFlow
+    ) { displaySettings, audioStatus ->
+      KfgqpcState(
+        displayText = DisplayText(
+          quranPageInfo.suraName(page),
+          quranPageInfo.juz(page),
+          quranPageInfo.displayRub3(page),
+          manzilText = quranPageInfo.manzilForPage(page),
+          localizedPageText = quranPageInfo.localizedPage(page)
+        ),
+        displaySettings = displaySettings,
+        activeAudioAyah = audioStatus.currentPlaybackAyah(),
+        activeAudioWord = audioStatus.currentPlaybackWord()
+      )
+    }
+  }
+
   fun loadPage(): Flow<PageInfo> {
     return combine(
       pageSelection(),

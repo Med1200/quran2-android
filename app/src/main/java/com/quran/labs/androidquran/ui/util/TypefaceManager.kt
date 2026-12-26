@@ -21,11 +21,15 @@ object TypefaceManager {
     return typeface ?: run {
       val fontName = when (QuranFileConstants.FONT_TYPE) {
         TYPE_NOOR_HAYAH -> "noorehira.ttf"
-        TYPE_UTHMANIC_WARSH -> "uthmanic_warsh_ver09.ttf"
-        TYPE_UTHMANIC_QALOON -> "uthmanic_qaloon_ver21.ttf"
-        else -> "uthmanic_hafs_ver12.otf"
+        TYPE_UTHMANIC_WARSH -> "kfgqpc/warsh.ttf"
+        TYPE_UTHMANIC_QALOON -> "kfgqpc/qaloon.ttf"
+        else -> "kfgqpc/hafs.ttf"
       }
-      val instance = Typeface.createFromAsset(context.assets, fontName)
+      val instance = runCatching {
+        Typeface.createFromAsset(context.assets, fontName)
+      }.getOrElse {
+        Typeface.createFromAsset(context.assets, "uthmanic_hafs_ver12.otf")
+      }
       typeface = instance
       instance
     }

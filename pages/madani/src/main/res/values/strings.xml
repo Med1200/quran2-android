@@ -14,4 +14,20 @@
   <string name="shemerly_description">Mushaf, Shemerly Print, popular in Egypt and a few other countries.</string>
   <string name="tajweed_title">Tajweed Mushaf</string>
   <string name="tajweed_description">Mushaf with Tajweed coloring.</string>
+  <string name="kfgqpc_hafs_title">KFGQPC Hafs (Vector Script)</string>
+  <string name="kfgqpc_hafs_description">Official King Fahd Complex Unicode Uthmani script for Hafs an Asim by Sheikh Uthman Taha — works completely offline with crisp vector lettering.</string>
+  <string name="kfgqpc_warsh_title">KFGQPC Warsh an Nafi (Vector Script)</string>
+  <string name="kfgqpc_warsh_description">Official King Fahd Complex Unicode Uthmani script for Warsh an Nafi by Sheikh Uthman Taha — works completely offline.</string>
+  <string name="kfgqpc_qaloon_title">KFGQPC Qaloon an Nafi (Vector Script)</string>
+  <string name="kfgqpc_qaloon_description">Official King Fahd Complex Unicode Uthmani script for Qaloon an Nafi by Sheikh Uthman Taha — works completely offline.</string>
+  <string name="kfgqpc_shouba_title">KFGQPC Shubah an Asim (Vector Script)</string>
+  <string name="kfgqpc_shouba_description">Official King Fahd Complex Unicode Uthmani script for Shubah an Asim by Sheikh Uthman Taha — works completely offline.</string>
+  <string name="kfgqpc_doori_title">KFGQPC Ad-Duri an Abi Amr (Vector Script)</string>
+  <string name="kfgqpc_doori_description">Official King Fahd Complex Unicode Uthmani script for Ad-Duri an Abi Amr by Sheikh Uthman Taha — works completely offline.</string>
+  <string name="kfgqpc_soosi_title">KFGQPC As-Susi an Abi Amr (Vector Script)</string>
+  <string name="kfgqpc_soosi_description">Official King Fahd Complex Unicode Uthmani script for As-Susi an Abi Amr by Sheikh Uthman Taha — works completely offline.</string>
+  <string name="kfgqpc_bazzi_title">KFGQPC Al-Bazzi an Ibn Kathir (Vector Script)</string>
+  <string name="kfgqpc_bazzi_description">Official King Fahd Complex Unicode Uthmani script for Al-Bazzi an Ibn Kathir by Sheikh Uthman Taha — works completely offline.</string>
+  <string name="kfgqpc_qumbul_title">KFGQPC Qunbul an Ibn Kathir (Vector Script)</string>
+  <string name="kfgqpc_qumbul_description">Official King Fahd Complex Unicode Uthmani script for Qunbul an Ibn Kathir by Sheikh Uthman Taha — works completely offline.</string>
 </resources>

@@ -199,9 +199,12 @@ class QuranDataPresenter @Inject internal constructor(
   private fun actuallyCheckPages(totalPages: Int): Single<QuranDataStatus> {
     return Single.fromCallable {
       val width = quranScreenInfo.widthParam
+      val tabletWidth = quranScreenInfo.tabletWidthParam
+      if (quranPageProvider.pageType().startsWith("kfgqpc_")) {
+        return@fromCallable QuranDataStatus(width, tabletWidth, true, true, null, totalPages)
+      }
       val havePortrait = quranFileUtils.haveAllImages(width, totalPages, true)
 
-      val tabletWidth = quranScreenInfo.tabletWidthParam
       val needLandscapeImages = if (quranScreenInfo.isDualPageMode && width != tabletWidth) {
         val haveLandscape = quranFileUtils.haveAllImages(tabletWidth, totalPages, true)
         Timber.d("checkPages: have portrait images: %s, have landscape images: %s",
@@ -219,6 +222,9 @@ class QuranDataPresenter @Inject internal constructor(
 
   @WorkerThread
   private fun checkPatchStatus(quranDataStatus: QuranDataStatus): QuranDataStatus {
+    if (quranPageProvider.pageType().startsWith("kfgqpc_")) {
+      return quranDataStatus
+    }
     // only need patches if we have all the pages
     if (quranDataStatus.havePages()) {
       val latestImagesVersion = quranPageProvider.getImageVersion()

@@ -42,12 +42,42 @@ class QuranLineByLineWrapperView(
   @Inject
   lateinit var pageProvider: PageProvider
 
+  private val pageNumber = currentPage
+
   init {
     inject(currentPage)
     addView(generateComposeView())
   }
 
   private fun generateComposeView(): ComposeView {
+    val activePageType = pageProvider.pageType()
+    if (com.quran.labs.androidquran.extra.feature.linebyline.kfgqpc.KfgqpcMushafRepository.isKfgqpcPageType(activePageType)) {
+      val editionId = com.quran.labs.androidquran.extra.feature.linebyline.kfgqpc.KfgqpcMushafRepository.editionIdFromPageType(activePageType)
+      val stateFlow = quranLineByLinePresenter.loadKfgqpcState()
+      return ComposeView(context).apply {
+        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+        consumeWindowInsets = false
+        setContent {
+          val kfgqpcState = stateFlow.collectAsState(quranLineByLinePresenter.emptyKfgqpcState(), Dispatchers.IO)
+          MaterialTheme {
+            com.quran.labs.androidquran.extra.feature.linebyline.ui.KfgqpcMushafPage(
+              page = pageNumber,
+              editionId = editionId,
+              displayText = kfgqpcState.value.displayText,
+              displaySettings = kfgqpcState.value.displaySettings,
+              suraHeaderBitmap = imageBitmapUtil.colorImage(
+                context.applicationContext,
+                R.drawable.chapter_hdr
+              ),
+              activeAudioAyah = kfgqpcState.value.activeAudioAyah,
+              activeAudioWord = kfgqpcState.value.activeAudioWord,
+              onClick = quranLineByLinePresenter::onClick
+            )
+          }
+        }
+      }
+    }
+
     val pageFlow = quranLineByLinePresenter.loadPage()
       .catch { throwable ->
         if (throwable is MissingLineByLineImagesException) {

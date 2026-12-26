@@ -42,25 +42,29 @@ constructor(
 
     val data = pageTypes.map {
       val provider = it.value
-      val previewImage = File(outputPath, "${it.key}.png")
-      val downloadedImage = if (previewImage.exists()) {
-        previewImage
-      } else if (!downloadingSet.contains(it.key)) {
-        downloadingSet.add(it.key)
-        val url = "$baseUrl/${it.key}.png"
-        compositeDisposable.add(
-          imageUtil.downloadImage(url, previewImage)
-            .onErrorResumeWith(
-              imageUtil.downloadImage(url, previewImage)
-            )
-            .subscribeOn(Schedulers.io())
-            .observeOn(mainThreadScheduler)
-            .subscribe({ generateData() }, { e -> Timber.e(e) })
-        )
+      val downloadedImage = if (it.key.startsWith("kfgqpc_")) {
         null
       } else {
-        // already downloading
-        null
+        val previewImage = File(outputPath, "${it.key}.png")
+        if (previewImage.exists()) {
+          previewImage
+        } else if (!downloadingSet.contains(it.key)) {
+          downloadingSet.add(it.key)
+          val url = "$baseUrl/${it.key}.png"
+          compositeDisposable.add(
+            imageUtil.downloadImage(url, previewImage)
+              .onErrorResumeWith(
+                imageUtil.downloadImage(url, previewImage)
+              )
+              .subscribeOn(Schedulers.io())
+              .observeOn(mainThreadScheduler)
+              .subscribe({ generateData() }, { e -> Timber.e(e) })
+          )
+          null
+        } else {
+          // already downloading
+          null
+        }
       }
       PageTypeItem(
         it.key,
