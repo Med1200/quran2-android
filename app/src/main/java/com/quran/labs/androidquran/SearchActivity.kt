@@ -89,6 +89,7 @@ class SearchActivity : AppCompatActivity(), SimpleDownloadListener,
     (application as QuranApplication)
       .applicationComponent.inject(this)
     setContentView(R.layout.search)
+    com.quran.labs.androidquran.util.ThemeUtil.applySystemBarAppearance(this)
 
     val root = findViewById<ViewGroup>(R.id.root)
     ViewCompat.setOnApplyWindowInsetsListener(root) { _, windowInsets ->

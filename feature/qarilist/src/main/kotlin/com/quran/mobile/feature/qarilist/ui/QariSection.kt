@@ -2,7 +2,6 @@ package com.quran.mobile.feature.qarilist.ui
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,10 +19,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.quran.labs.androidquran.common.ui.core.isAppDarkTheme
 
 @Composable
 fun QariSection(@StringRes sectionHeader: Int) {
-  val isDark = isSystemInDarkTheme()
+  val isDark = isAppDarkTheme()
   val bg = if (isDark) Color(0xFF111315) else Color(0xFFF4FAF7)
   val titleColor = if (isDark) Color(0xFF5EE5A3) else Color(0xFF1FA868)
   val dotColor = if (isDark) Color(0xFF34D399) else Color(0xFF7ADBB0)

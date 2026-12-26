@@ -32,4 +32,15 @@
   <color name="default_text">#FFF3F4F6</color>
   <color name="text_primary">#FFF3F4F6</color>
   <color name="text_hint_color">#FF9CA3AF</color>
+  <color name="page_background">#FF141619</color>
+  <color name="nav_status_bar_colors">#FF141619</color>
+  <color name="transparent_actionbar_color">#F2141619</color>
+  <color name="translation_divider_color">#FF264738</color>
+  <color name="translation_text_color">#FFF3F4F6</color>
+  <color name="translation_hdr_color">#FF9CA3AF</color>
+  <color name="translation_verse_text_color">#FF9CA3AF</color>
+  <color name="panel_label">#FFF3F4F6</color>
+  <color name="indicator_color">#FFF3F4F6</color>
+  <color name="overlay_text_color">#FFD1D5DB</color>
+  <color name="disabled_color">#FF4B5563</color>
 </resources>

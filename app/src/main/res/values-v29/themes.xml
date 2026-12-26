@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <style name="Quran" parent="Theme.AppCompat">
+  <style name="Quran" parent="Theme.AppCompat.DayNight">
+    <item name="android:windowBackground">@color/surface</item>
     <item name="quranAccent">@color/accent_navy_gold</item>
     <item name="colorAccent">?attr/quranAccent</item>
     <item name="spinnerStyle">?attr/actionDropDownStyle</item>

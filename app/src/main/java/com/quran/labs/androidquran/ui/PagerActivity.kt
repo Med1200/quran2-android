@@ -319,7 +319,7 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
 
     setContentView(R.layout.quran_page_activity_slider)
 
-    val lightStatusBar = resources.getBoolean(R.bool.light_navigation_bar)
+    val lightStatusBar = !com.quran.labs.androidquran.util.ThemeUtil.isNightModeActive(this)
     windowInsetsController = WindowInsetsControllerCompat(
       window, findViewById<ViewGroup>(R.id.sliding_panel)
     ).apply {
@@ -1282,8 +1282,7 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
 
     val nightMode = menu.findItem(R.id.night_mode)
     if (nightMode != null) {
-      val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-      val isNightMode = prefs.getBoolean(Constants.PREF_NIGHT_MODE, false)
+      val isNightMode = com.quran.labs.androidquran.util.ThemeUtil.isNightModeActive(this)
       nightMode.isChecked = isNightMode
       nightMode.setIcon(if (isNightMode) R.drawable.ic_night_mode else R.drawable.ic_day_mode)
     }
@@ -1433,7 +1432,8 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
   }
 
   private fun toggleQuickNightMode() {
-    com.quran.labs.androidquran.util.ThemeUtil.toggleUnifiedNightMode(this)
+    val isNight = com.quran.labs.androidquran.util.ThemeUtil.toggleUnifiedNightMode(this)
+    com.quran.labs.androidquran.util.ThemeUtil.applySystemBarAppearance(this, isNight)
     updateTopNightModeIcon()
     supportInvalidateOptionsMenu()
     refreshQuranPages()

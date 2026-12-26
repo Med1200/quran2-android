@@ -18,6 +18,7 @@ class AboutUsActivity : AppCompatActivity() {
     enableEdgeToEdge()
 
     setContentView(R.layout.about_us)
+    com.quran.labs.androidquran.util.ThemeUtil.applySystemBarAppearance(this)
 
     val root = findViewById<ViewGroup>(R.id.root)
     ViewCompat.setOnApplyWindowInsetsListener(root) { _, windowInsets ->

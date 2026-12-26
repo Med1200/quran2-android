@@ -78,6 +78,7 @@ private val KFGQPC_ALLAH_TARGETS = setOf(
 )
 private const val TAG_AYAH = "AYAH"
 private const val TAG_MARKER = "MARKER"
+private const val BASMALAH_TEXT = "بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ"
 
 private fun isAllahWord(rawToken: String): Boolean {
   val norm = KFGQPC_DIACRITICS.replace(rawToken, "")
@@ -87,6 +88,21 @@ private fun isAllahWord(rawToken: String): Boolean {
     .replace('إ', 'ا')
     .replace("ء", "")
   return norm in KFGQPC_ALLAH_TARGETS
+}
+
+private fun isBasmalahText(rawText: String): Boolean {
+  val norm = KFGQPC_DIACRITICS.replace(rawText, "")
+    .replace('ٱ', 'ا')
+    .replace('آ', 'ا')
+    .replace('أ', 'ا')
+    .replace('إ', 'ا')
+    .replace('\u00A0', ' ')
+    .trim()
+  return norm.startsWith("بسم الله")
+}
+
+private fun isFatihahBasmalahVerse(verse: KfgqpcVerse): Boolean {
+  return verse.sura == 1 && verse.ayah == 1 && isBasmalahText(verse.text)
 }
 
 private fun parseSuraAyahTag(tag: String): SuraAyah? {
@@ -186,7 +202,7 @@ fun KfgqpcMushafPage(
   }
 
   val basmalahAnnotated = remember(allahRedColor) {
-    buildBasmalahAnnotated("بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ", allahRedColor)
+    buildBasmalahAnnotated(BASMALAH_TEXT, allahRedColor)
   }
 
   val sectionAnnotatedTexts = remember(
@@ -286,7 +302,14 @@ fun KfgqpcMushafPage(
             21f to (21f * 1.6f)
           } else {
             val plainTexts = sections.map { (_, suraVerses) ->
-              suraVerses.joinToString(" ") { it.text }
+              buildString {
+                suraVerses.forEachIndexed { vIdx, verse ->
+                  append(verse.text)
+                  if (vIdx < suraVerses.lastIndex) {
+                    append(if (isFatihahBasmalahVerse(verse)) "\n" else " ")
+                  }
+                }
+              }
             }
             val measureHeight: (Float, Float) -> Int = { fontSp, lineMult ->
               var total = 0
@@ -294,9 +317,12 @@ fun KfgqpcMushafPage(
                 val startsSura = suraVerses.firstOrNull()?.ayah == 1
                 if (startsSura) {
                   total += smallGapPx + bannerHeightPx
-                  if (suraNum != 1 && suraNum != 9) {
+                  val hasFatihahBasmalahAyah =
+                    suraNum == 1 && suraVerses.firstOrNull()?.let(::isFatihahBasmalahVerse) == true
+                  val showStandaloneBasmalah = suraNum != 9 && !hasFatihahBasmalahAyah
+                  if (showStandaloneBasmalah) {
                     val basResult = textMeasurer.measure(
-                      text = "بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ",
+                      text = BASMALAH_TEXT,
                       style = TextStyle(
                         fontFamily = fontFamily,
                         fontSize = (fontSp * 0.94f).sp,
@@ -325,13 +351,38 @@ fun KfgqpcMushafPage(
               total
             }
 
+            val fitsLayout: (Float, Float) -> Boolean = { fontSp, lineMult ->
+              var basmalahSingleLine = true
+              sections.forEach { (suraNum, suraVerses) ->
+                if (suraNum == 1 && suraVerses.firstOrNull()?.ayah == 1) {
+                  val firstVerse = suraVerses.first()
+                  val isAyah1Basmalah = isFatihahBasmalahVerse(firstVerse)
+                  val basText = if (isAyah1Basmalah) firstVerse.text else BASMALAH_TEXT
+                  val basFontSp = if (isAyah1Basmalah) fontSp else fontSp * 0.94f
+                  val basMeasure = textMeasurer.measure(
+                    text = basText,
+                    style = TextStyle(
+                      fontFamily = fontFamily,
+                      fontSize = basFontSp.sp,
+                      textAlign = TextAlign.Center
+                    ),
+                    constraints = Constraints(maxWidth = availWidthPx)
+                  )
+                  if (basMeasure.lineCount > 1) {
+                    basmalahSingleLine = false
+                  }
+                }
+              }
+              basmalahSingleLine && measureHeight(fontSp, lineMult) <= availHeightPx
+            }
+
             // 1. Binary search largest fontSizeSp that fits vertically with authentic 1.52x line height
             var lo = 13.5f
             var hi = if (page <= 2) 30.0f else 34.0f
             val baseLineMult = 1.52f
             repeat(8) {
               val mid = (lo + hi) * 0.5f
-              if (measureHeight(mid, baseLineMult) <= availHeightPx) {
+              if (fitsLayout(mid, baseLineMult)) {
                 lo = mid
               } else {
                 hi = mid
@@ -427,8 +478,11 @@ fun KfgqpcMushafPage(
                   }
                 }
 
-                // Basmalah for all Suras except Al-Fatihah (included as ayah 1) and At-Tawbah (9)
-                if (suraNum != 1 && suraNum != 9) {
+                // Standalone Basmalah on its own centered line for all Suras except At-Tawbah (9),
+                // and for Al-Fatihah editions where ayah 1:1 does not include Basmalah (Warsh/Qaloon/Doori/Soosi).
+                val hasFatihahBasmalahAyah =
+                  suraNum == 1 && suraVerses.firstOrNull()?.let(::isFatihahBasmalahVerse) == true
+                if (suraNum != 9 && !hasFatihahBasmalahAyah) {
                   Text(
                     text = basmalahAnnotated,
                     style = TextStyle(
@@ -629,7 +683,7 @@ private fun buildVersesAnnotated(
       }
 
       if (vIdx < verses.lastIndex) {
-        append(" ")
+        append(if (isFatihahBasmalahVerse(verse)) "\n" else " ")
       }
     }
   }

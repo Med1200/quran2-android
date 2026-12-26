@@ -70,6 +70,16 @@ public class QuranSettings {
   }
 
   public boolean isNightMode() {
+    final String theme = prefs.getString(Constants.PREF_APP_THEME, null);
+    if (Constants.THEME_DARK.equals(theme)) {
+      return true;
+    } else if (Constants.THEME_LIGHT.equals(theme)) {
+      return false;
+    } else if (Constants.THEME_DEFAULT.equals(theme)) {
+      return (appContext.getResources().getConfiguration().uiMode
+          & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+          == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+    }
     return prefs.getBoolean(Constants.PREF_NIGHT_MODE, false);
   }
 

@@ -4,7 +4,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quran.labs.androidquran.common.audio.model.QariItem
+import com.quran.labs.androidquran.common.ui.core.isAppDarkTheme
 import com.quran.mobile.feature.qarilist.R
 
 @Composable
@@ -41,7 +41,7 @@ fun QariRow(
   onItemSelected: ((QariItem) -> Unit),
   modifier: Modifier = Modifier
 ) {
-  val isDark = isSystemInDarkTheme()
+  val isDark = isAppDarkTheme()
   val emerald = if (isDark) Color(0xFF5EE5A3) else Color(0xFF1FA868)
   val cardBg = when {
     isSelected && isDark -> Color(0xFF152B21)

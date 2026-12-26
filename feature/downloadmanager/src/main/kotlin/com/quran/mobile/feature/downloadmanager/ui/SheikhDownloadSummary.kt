@@ -4,7 +4,6 @@ import android.content.res.Configuration
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -36,6 +35,7 @@ import com.quran.data.model.audio.Qari
 import com.quran.labs.androidquran.common.audio.model.QariItem
 import com.quran.labs.androidquran.common.ui.core.QuranIcons
 import com.quran.labs.androidquran.common.ui.core.QuranTheme
+import com.quran.labs.androidquran.common.ui.core.isAppDarkTheme
 import com.quran.mobile.feature.downloadmanager.R
 import com.quran.mobile.feature.downloadmanager.model.DownloadedSheikhUiModel
 
@@ -44,7 +44,7 @@ fun SheikhDownloadSummary(
   downloadedSheikhUiModel: DownloadedSheikhUiModel,
   onQariItemClicked: ((QariItem) -> Unit)
 ) {
-  val isDark = isSystemInDarkTheme()
+  val isDark = isAppDarkTheme()
   val cardBg = if (isDark) Color(0xFF1B1F23) else Color.White
   val cardStroke = if (isDark) Color(0xFF264738) else Color(0xFFDDF3E8)
   val badgeBg = if (isDark) Color(0xFF152B21) else Color(0xFFE3F9ED)

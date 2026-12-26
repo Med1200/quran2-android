@@ -20,6 +20,7 @@ class HelpActivity : AppCompatActivity() {
     super.onCreate(savedInstanceState)
 
     setContentView(R.layout.help)
+    com.quran.labs.androidquran.util.ThemeUtil.applySystemBarAppearance(this)
 
     val toolbar = findViewById<Toolbar>(R.id.toolbar)
     toolbar.setTitle(R.string.menu_help)

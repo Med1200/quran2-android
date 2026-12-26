@@ -10,7 +10,8 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
+import com.quran.labs.androidquran.common.ui.core.isAppDarkTheme
+import com.quran.labs.androidquran.util.ThemeUtil
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -96,7 +97,7 @@ class QuranSettingsFragment : Fragment() {
     return ComposeView(ctx).apply {
       setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
       setContent {
-        val isDark = isSystemInDarkTheme()
+        val isDark = isAppDarkTheme()
         val isRtl = QuranUtils.isRtl()
         val layoutDirection = if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
 
@@ -114,7 +115,7 @@ class QuranSettingsFragment : Fragment() {
           downloadLabels.getOrElse(idx) { downloadLabels.firstOrNull() ?: "" }
         }
 
-        QuranTheme {
+        QuranTheme(useDarkTheme = isDark) {
           CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
             val screenBg = if (isDark) Color(0xFF111315) else Color(0xFFF4FAF7)
             val cardBg = if (isDark) Color(0xFF1B1F23) else Color.White
@@ -141,6 +142,30 @@ class QuranSettingsFragment : Fragment() {
                 color = sectionColor
               )
               SettingsCard(cardBg = cardBg, cardStroke = cardStroke) {
+                SettingsToggleRow(
+                  iconRes = if (isDark) R.drawable.ic_toggle_sun else R.drawable.ic_toggle_moon,
+                  title = stringResource(R.string.prefs_night_mode_title),
+                  subtitle = if (isDark) {
+                    if (isRtl) "الوضع الليلي مفعّل على جميع الشاشات" else "Night mode enabled across all screens"
+                  } else {
+                    if (isRtl) "الوضع النهاري مفعّل على جميع الشاشات" else "Day mode enabled across all screens"
+                  },
+                  checked = isDark,
+                  badgeBg = badgeBg,
+                  iconTint = iconTint,
+                  titleColor = titleColor,
+                  subtitleColor = subtitleColor,
+                  onCheckedChange = { enabled ->
+                    ThemeUtil.applyUnifiedNightMode(ctx, enabled)
+                  }
+                )
+
+                HorizontalDivider(
+                  modifier = Modifier.padding(horizontal = 16.dp),
+                  thickness = 1.dp,
+                  color = dividerColor
+                )
+
                 SettingsToggleRow(
                   iconRes = R.drawable.ic_settings_globe,
                   title = stringResource(R.string.prefs_use_arabic_title),

@@ -5,7 +5,7 @@
       <solid android:color="@color/card_surface" />
       <stroke
           android:width="0.75dp"
-          android:color="#FFE5E7EB" />
+          android:color="@color/pill_stroke" />
       <corners android:radius="22dp" />
     </shape>
   </item>

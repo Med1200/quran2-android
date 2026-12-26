@@ -8,11 +8,29 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
+
+object QuranThemeState {
+  /**
+   * App-wide dark theme override synced from ThemeUtil:
+   * - true  = Night Mode forced
+   * - false = Day Mode forced
+   * - null  = follow system theme
+   */
+  var isDarkOverride by mutableStateOf<Boolean?>(null)
+}
+
+@Composable
+fun isAppDarkTheme(): Boolean {
+  return QuranThemeState.isDarkOverride ?: isSystemInDarkTheme()
+}
 
 private val LightColors = lightColorScheme(
   secondary = lightSecondary,
@@ -100,7 +118,7 @@ object QuranIcons {
 
 @Composable
 fun QuranTheme(
-  useDarkTheme: Boolean = isSystemInDarkTheme(),
+  useDarkTheme: Boolean = isAppDarkTheme(),
   content: @Composable () -> Unit
 ) {
   val accent = QuranAccent.current

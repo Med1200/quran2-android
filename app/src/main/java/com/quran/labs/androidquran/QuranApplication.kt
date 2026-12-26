@@ -39,7 +39,12 @@ open class QuranApplication : Application(), QuranApplicationComponentProvider, 
 
     // theme setup
     val theme = quranSettings.currentTheme()
-    ThemeUtil.setTheme(theme)
+    ThemeUtil.syncOnStartup(this, theme)
+  }
+
+  override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+    super.onConfigurationChanged(newConfig)
+    ThemeUtil.onSystemConfigurationChanged(this, newConfig)
   }
 
   open fun setupTimber() {

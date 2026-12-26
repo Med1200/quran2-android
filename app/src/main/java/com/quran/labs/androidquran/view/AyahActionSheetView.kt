@@ -14,7 +14,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -102,7 +101,7 @@ class AyahActionSheetView @JvmOverloads constructor(
   override fun Content() {
     val state = sheetData
     val isRtl = QuranUtils.isRtl()
-    val isDark = state.isNightMode || isSystemInDarkTheme()
+    val isDark = com.quran.labs.androidquran.common.ui.core.isAppDarkTheme()
 
     val sheetBg = if (isDark) Color(0xFF111315) else Color(0xFFF4FAF7)
     val cardBg = if (isDark) Color(0xFF1B1F23) else Color.White

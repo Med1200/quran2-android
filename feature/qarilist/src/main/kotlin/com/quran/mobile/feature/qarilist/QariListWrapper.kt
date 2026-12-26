@@ -146,7 +146,7 @@ class QariListWrapper(
         .fillMaxSize()
         .displayCutoutPadding()
     ) {
-      val isDark = androidx.compose.foundation.isSystemInDarkTheme()
+      val isDark = com.quran.labs.androidquran.common.ui.core.isAppDarkTheme()
       val sheetBg = if (isDark) Color(0xFF111315) else Color(0xFFF4FAF7)
       val searchBg = if (isDark) Color(0xFF1B1F23) else Color.White
       val searchBorder = if (isDark) Color(0xFF264738) else Color(0xFFDDF3E8)

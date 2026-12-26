@@ -127,6 +127,7 @@ class QuranActivity : AppCompatActivity(),
 
     registerBackPressedCallbacks()
     setContentView(R.layout.quran_index)
+    com.quran.labs.androidquran.util.ThemeUtil.applySystemBarAppearance(this)
     isRtl = isRtl()
 
     val root = findViewById<ViewGroup>(R.id.root)

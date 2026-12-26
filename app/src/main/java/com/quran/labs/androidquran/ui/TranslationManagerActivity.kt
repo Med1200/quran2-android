@@ -9,7 +9,8 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
+import com.quran.labs.androidquran.common.ui.core.isAppDarkTheme
+import com.quran.labs.androidquran.util.ThemeUtil
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -122,7 +123,10 @@ class TranslationManagerActivity : AppCompatActivity(), SimpleDownloadListener {
       ComposeView(this).apply {
         setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
         setContent {
-          val isDark = quranSettings.isNightMode || isSystemInDarkTheme()
+          val isDark = isAppDarkTheme()
+          androidx.compose.runtime.SideEffect {
+            ThemeUtil.applySystemBarAppearance(this@TranslationManagerActivity, isDark)
+          }
           QuranTheme(useDarkTheme = isDark) {
             TranslationManagerScreen(
               allItems = allItems,

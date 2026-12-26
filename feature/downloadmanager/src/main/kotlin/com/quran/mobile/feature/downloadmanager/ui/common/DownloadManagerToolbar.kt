@@ -2,7 +2,6 @@ package com.quran.mobile.feature.downloadmanager.ui.common
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -27,6 +26,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quran.labs.androidquran.common.ui.core.QuranIcons
+import com.quran.labs.androidquran.common.ui.core.isAppDarkTheme
 import com.quran.labs.androidquran.common.ui.core.modifier.autoMirror
 
 @Composable
@@ -35,7 +35,7 @@ fun DownloadManagerToolbar(
   onBackPressed: (() -> Unit),
   actions: @Composable (RowScope.() -> Unit) = {}
 ) {
-  val isDark = isSystemInDarkTheme()
+  val isDark = isAppDarkTheme()
   val badgeBg = if (isDark) Color(0xFF152B21) else Color(0xFFE3F9ED)
   val emerald = if (isDark) Color(0xFF5EE5A3) else Color(0xFF1FA868)
   val titleColor = if (isDark) Color(0xFFF3F4F6) else Color(0xFF111827)

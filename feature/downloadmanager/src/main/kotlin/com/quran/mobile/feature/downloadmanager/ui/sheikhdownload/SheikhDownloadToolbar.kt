@@ -2,7 +2,6 @@ package com.quran.mobile.feature.downloadmanager.ui.sheikhdownload
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -27,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quran.labs.androidquran.common.ui.core.QuranIcons
+import com.quran.labs.androidquran.common.ui.core.isAppDarkTheme
 import com.quran.mobile.feature.downloadmanager.R
 import com.quran.mobile.feature.downloadmanager.ui.common.DownloadManagerToolbar
 import java.util.Locale
@@ -41,7 +41,7 @@ fun SheikhDownloadToolbar(
   eraseAction: (() -> Unit),
   onBackAction: (() -> Unit)
 ) {
-  val isDark = isSystemInDarkTheme()
+  val isDark = isAppDarkTheme()
   val isArabic = Locale.getDefault().language == "ar"
   val badgeBg = if (isDark) Color(0xFF152B21) else Color(0xFFE3F9ED)
   val emerald = if (isDark) Color(0xFF5EE5A3) else Color(0xFF1FA868)

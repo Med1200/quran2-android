@@ -20,11 +20,14 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.core.app.ActivityCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.quran.common.search.SearchTextUtil
 import com.quran.labs.androidquran.common.ui.core.QuranTheme
+import com.quran.labs.androidquran.common.ui.core.isAppDarkTheme
 import com.quran.mobile.di.QuranApplicationComponentProvider
 import com.quran.mobile.feature.downloadmanager.di.DownloadManagerComponentInterface
 import com.quran.mobile.feature.downloadmanager.model.sheikhdownload.EntryForQari
@@ -90,7 +93,13 @@ class SheikhAudioDownloadsActivity : ComponentActivity() {
     setContent {
       val sheikhDownloadsState = sheikhDownloadsFlow.collectAsState(null)
 
-      val isDark = androidx.compose.foundation.isSystemInDarkTheme()
+      val isDark = isAppDarkTheme()
+      SideEffect {
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+          isAppearanceLightStatusBars = !isDark
+          isAppearanceLightNavigationBars = !isDark
+        }
+      }
       val screenBg = if (isDark) androidx.compose.ui.graphics.Color(0xFF111315) else androidx.compose.ui.graphics.Color(0xFFF4FAF7)
 
       QuranTheme(useDarkTheme = isDark) {

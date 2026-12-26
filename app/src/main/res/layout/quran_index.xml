@@ -136,7 +136,7 @@
               android:paddingEnd="11dp"
               android:paddingTop="3dp"
               android:paddingBottom="3dp"
-              android:textColor="#FF1FA868"
+              android:textColor="@color/accent_navy_gold"
               android:textSize="13sp"
               android:textStyle="bold" />
 

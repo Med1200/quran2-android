@@ -6,7 +6,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quran.labs.androidquran.common.ui.core.QuranIcons
+import com.quran.labs.androidquran.common.ui.core.isAppDarkTheme
 import com.quran.mobile.feature.downloadmanager.R
 import com.quran.mobile.feature.downloadmanager.model.sheikhdownload.EntryForQari
 import java.text.NumberFormat
@@ -52,7 +52,7 @@ fun SheikhEntryRow(
   onEntryClicked: ((EntryForQari) -> Unit),
   onEntryLongClicked: ((EntryForQari) -> Unit)
 ) {
-  val isDark = isSystemInDarkTheme()
+  val isDark = isAppDarkTheme()
   val isArabic = Locale.getDefault().language == "ar"
   val cardBg = when {
     isSelected && isDark -> Color(0xFF173125)

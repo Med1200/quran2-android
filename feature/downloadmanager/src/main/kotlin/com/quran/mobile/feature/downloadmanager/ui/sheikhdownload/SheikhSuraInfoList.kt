@@ -2,7 +2,6 @@ package com.quran.mobile.feature.downloadmanager.ui.sheikhdownload
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.quran.labs.androidquran.common.ui.core.isAppDarkTheme
 import com.quran.mobile.feature.downloadmanager.R
 import com.quran.mobile.feature.downloadmanager.model.sheikhdownload.EntryForQari
 import com.quran.mobile.feature.downloadmanager.model.sheikhdownload.SheikhUiModel
@@ -43,7 +43,7 @@ fun SheikhSuraInfoList(
   onEntryClicked: ((EntryForQari) -> Unit),
   onSelectionStarted: ((EntryForQari) -> Unit)
 ) {
-  val isDark = isSystemInDarkTheme()
+  val isDark = isAppDarkTheme()
   val isArabic = Locale.getDefault().language == "ar"
   val cardBg = if (isDark) Color(0xFF1B1F23) else Color.White
   val cardStroke = if (isDark) Color(0xFF264738) else Color(0xFFDDF3E8)

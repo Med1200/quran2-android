@@ -188,19 +188,20 @@ private fun ActivePlaybackDock(
 
               Spacer(modifier = Modifier.width(8.dp))
 
+              val isDark = com.quran.labs.androidquran.common.ui.core.isAppDarkTheme()
               Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                   .size(32.dp)
                   .clip(CircleShape)
-                  .background(Color(0xFF111827))
+                  .background(if (isDark) Color(0xFFF3F4F6) else Color(0xFF111827))
                   .clickable { sink(AudioBarUiEvent.CommonPlaybackEvent.Stop) }
               ) {
                 Box(
                   modifier = Modifier
                     .size(11.dp)
                     .clip(RoundedCornerShape(2.dp))
-                    .background(Color.White)
+                    .background(if (isDark) Color(0xFF111827) else Color.White)
                 )
               }
             }

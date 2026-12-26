@@ -11,7 +11,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
+import com.quran.labs.androidquran.common.ui.core.isAppDarkTheme
+import com.quran.labs.androidquran.util.ThemeUtil
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -95,7 +96,11 @@ class PageSelectActivity : AppCompatActivity() {
       ComposeView(this).apply {
         setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
         setContent {
-          QuranTheme {
+          val isDark = isAppDarkTheme()
+          androidx.compose.runtime.SideEffect {
+            ThemeUtil.applySystemBarAppearance(this@PageSelectActivity, isDark)
+          }
+          QuranTheme(useDarkTheme = isDark) {
             PageSelectScreen(
               items = pageItems,
               currentPageType = quranSettings.pageType?.takeIf { it.startsWith("kfgqpc_") } ?: "kfgqpc_hafs",
@@ -157,7 +162,7 @@ private fun PageSelectScreen(
   onBack: () -> Unit,
   onSelect: (String) -> Unit
 ) {
-  val isDark = isSystemInDarkTheme()
+  val isDark = isAppDarkTheme()
   val isRtl = QuranUtils.isRtl()
   val layoutDirection = if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
 
