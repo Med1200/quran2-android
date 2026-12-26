@@ -3,6 +3,7 @@ package com.quran.labs.androidquran.extra.feature.linebyline.ui
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +23,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -30,12 +32,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -60,6 +66,8 @@ private val KFGQPC_ALLAH_TARGETS = setOf(
   "الله", "والله", "فالله", "بالله", "تالله", "ابالله", "االله", "فبالله", "وبالله",
   "لله", "ولله", "فلله", "اللهم", "واللهم", "فاللهم"
 )
+private const val TAG_AYAH = "AYAH"
+private const val TAG_MARKER = "MARKER"
 
 private fun isAllahWord(rawToken: String): Boolean {
   val norm = KFGQPC_DIACRITICS.replace(rawToken, "")
@@ -69,6 +77,14 @@ private fun isAllahWord(rawToken: String): Boolean {
     .replace('إ', 'ا')
     .replace("ء", "")
   return norm in KFGQPC_ALLAH_TARGETS
+}
+
+private fun parseSuraAyahTag(tag: String): SuraAyah? {
+  val sep = tag.indexOf(':')
+  if (sep <= 0 || sep >= tag.lastIndex) return null
+  val sura = tag.substring(0, sep).toIntOrNull() ?: return null
+  val ayah = tag.substring(sep + 1).toIntOrNull() ?: return null
+  return SuraAyah(sura, ayah)
 }
 
 /**
@@ -84,10 +100,14 @@ fun KfgqpcMushafPage(
   suraHeaderBitmap: ImageBitmap,
   activeAudioAyah: SuraAyah?,
   activeAudioWord: Int?,
-  onClick: () -> Unit
+  selectedAyah: SuraAyah? = null,
+  bookmarkedAyahs: Set<SuraAyah> = emptySet(),
+  onClick: () -> Unit,
+  onAyahSelected: (SuraAyah) -> Unit = {}
 ) {
   val context = LocalContext.current
   val density = LocalDensity.current
+  val haptic = LocalHapticFeedback.current
   val textMeasurer = rememberTextMeasurer()
   val isNightMode = displaySettings.isNightMode
   val bgBrightness = displaySettings.nightModeBackgroundBrightness
@@ -99,6 +119,8 @@ fun KfgqpcMushafPage(
   val allahRedColor = if (isNightMode) Color(0xFFF87171) else Color(0xFFDC2626)
   val activeWordGreen = if (isNightMode) Color(0xFF5EE5A3) else Color(0xFF16A34A)
   val activeAyahBg = if (isNightMode) Color(0x225EE5A3) else Color(0x1816A34A)
+  val selectedAyahBg = if (isNightMode) Color(0x455EE5A3) else Color(0x3D6BA38A)
+  val bookmarkedAyahBg = if (isNightMode) Color(0x2628C77E) else Color(0x1C1FA868)
 
   val fontFamily = remember(editionId) { KfgqpcMushafRepository.getFontFamily(context, editionId) }
   val suraTitleFont = remember { KfgqpcMushafRepository.getSuraTitleFontFamily(context) }
@@ -144,6 +166,8 @@ fun KfgqpcMushafPage(
     sections,
     activeAudioAyah,
     activeAudioWord,
+    selectedAyah,
+    bookmarkedAyahs,
     isNightMode
   ) {
     sections.map { (_, suraVerses) ->
@@ -151,9 +175,13 @@ fun KfgqpcMushafPage(
         verses = suraVerses,
         activeAudioAyah = activeAudioAyah,
         activeAudioWord = activeAudioWord,
+        selectedAyah = selectedAyah,
+        bookmarkedAyahs = bookmarkedAyahs,
         allahRedColor = allahRedColor,
         activeWordGreen = activeWordGreen,
-        activeAyahBg = activeAyahBg
+        activeAyahBg = activeAyahBg,
+        selectedAyahBg = selectedAyahBg,
+        bookmarkedAyahBg = bookmarkedAyahBg
       )
     }
   }
@@ -308,7 +336,16 @@ fun KfgqpcMushafPage(
                 Box(
                   modifier = Modifier
                     .fillMaxWidth()
-                    .height(bannerHeightDp),
+                    .height(bannerHeightDp)
+                    .pointerInput(suraNum) {
+                      detectTapGestures(
+                        onLongPress = {
+                          haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                          onAyahSelected(SuraAyah(suraNum, 1))
+                        },
+                        onTap = { onClick() }
+                      )
+                    },
                   contentAlignment = Alignment.Center
                 ) {
                   Image(
@@ -351,8 +388,11 @@ fun KfgqpcMushafPage(
                 }
               }
 
+              val sectionText = sectionAnnotatedTexts.getOrElse(idx) { AnnotatedString("") }
+              val textLayoutResult = remember(idx, page, editionId) { mutableStateOf<TextLayoutResult?>(null) }
               Text(
-                text = sectionAnnotatedTexts.getOrElse(idx) { AnnotatedString("") },
+                text = sectionText,
+                onTextLayout = { textLayoutResult.value = it },
                 style = TextStyle(
                   fontFamily = fontFamily,
                   fontSize = fittedFontSp.sp,
@@ -363,6 +403,57 @@ fun KfgqpcMushafPage(
                 modifier = Modifier
                   .fillMaxWidth()
                   .padding(bottom = 4.dp)
+                  .pointerInput(sectionText, selectedAyah) {
+                    detectTapGestures(
+                      onLongPress = { offset ->
+                        val layout = textLayoutResult.value ?: return@detectTapGestures
+                        val charIdx = layout.getOffsetForPosition(offset)
+                          .coerceIn(0, sectionText.length)
+                        val hit = sectionText
+                          .getStringAnnotations(TAG_AYAH, charIdx, charIdx)
+                          .firstOrNull()
+                          ?: sectionText
+                            .getStringAnnotations(
+                              TAG_AYAH,
+                              (charIdx - 1).coerceAtLeast(0),
+                              charIdx
+                            )
+                            .firstOrNull()
+                        val target = hit?.item?.let(::parseSuraAyahTag)
+                          ?: suraVerses.firstOrNull()?.let { SuraAyah(it.sura, it.ayah) }
+                        if (target != null) {
+                          haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                          onAyahSelected(target)
+                        }
+                      },
+                      onTap = { offset ->
+                        val layout = textLayoutResult.value
+                        val markerTarget = if (layout != null && selectedAyah == null) {
+                          val charIdx = layout.getOffsetForPosition(offset)
+                            .coerceIn(0, sectionText.length)
+                          sectionText
+                            .getStringAnnotations(TAG_MARKER, charIdx, charIdx)
+                            .firstOrNull()
+                            ?: sectionText
+                              .getStringAnnotations(
+                                TAG_MARKER,
+                                (charIdx - 1).coerceAtLeast(0),
+                                (charIdx + 1).coerceAtMost(sectionText.length)
+                              )
+                              .firstOrNull()
+                        } else {
+                          null
+                        }?.item?.let(::parseSuraAyahTag)
+
+                        if (markerTarget != null) {
+                          haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                          onAyahSelected(markerTarget)
+                        } else {
+                          onClick()
+                        }
+                      }
+                    )
+                  }
               )
             }
           }
@@ -407,22 +498,41 @@ private fun buildVersesAnnotated(
   verses: List<KfgqpcVerse>,
   activeAudioAyah: SuraAyah?,
   activeAudioWord: Int?,
+  selectedAyah: SuraAyah?,
+  bookmarkedAyahs: Set<SuraAyah>,
   allahRedColor: Color,
   activeWordGreen: Color,
-  activeAyahBg: Color
+  activeAyahBg: Color,
+  selectedAyahBg: Color,
+  bookmarkedAyahBg: Color
 ): AnnotatedString {
   return buildAnnotatedString {
     verses.forEachIndexed { vIdx, verse ->
+      val suraAyah = SuraAyah(verse.sura, verse.ayah)
       val isPlayingAyah = activeAudioAyah != null &&
         activeAudioAyah.sura == verse.sura &&
         activeAudioAyah.ayah == verse.ayah
+      val isSelectedAyah = selectedAyah != null &&
+        selectedAyah.sura == verse.sura &&
+        selectedAyah.ayah == verse.ayah
+      val isBookmarked = suraAyah in bookmarkedAyahs
+      val ayahTag = "${verse.sura}:${verse.ayah}"
+
       val verseStart = length
       val text = verse.text
       append(text)
       val verseEnd = length
 
-      if (isPlayingAyah) {
-        addStyle(SpanStyle(background = activeAyahBg), verseStart, verseEnd)
+      addStringAnnotation(TAG_AYAH, ayahTag, verseStart, verseEnd)
+
+      val bgColor = when {
+        isSelectedAyah -> selectedAyahBg
+        isPlayingAyah -> activeAyahBg
+        isBookmarked -> bookmarkedAyahBg
+        else -> null
+      }
+      if (bgColor != null) {
+        addStyle(SpanStyle(background = bgColor), verseStart, verseEnd)
       }
 
       // Scan words once: apply green to active audio word, and ALWAYS fixed red to Allah/Lillah/Allahumma
@@ -438,11 +548,14 @@ private fun buildVersesAnnotated(
           val tok = text.substring(ws, we)
           val stripped = KFGQPC_DIACRITICS.replace(tok, "")
           val isNumberOrMark = stripped.all { it.isDigit() || it in '\u0660'..'\u0669' || it == '۝' }
-          if (!isNumberOrMark) {
-            wordIdx++
-          }
           val absStart = verseStart + ws
           val absEnd = verseStart + we
+          if (!isNumberOrMark) {
+            wordIdx++
+          } else {
+            val markerStart = (absStart - 1).coerceAtLeast(verseStart)
+            addStringAnnotation(TAG_MARKER, ayahTag, markerStart, absEnd)
+          }
           if (isAllahWord(tok)) {
             // Fixed red ALWAYS wins for Lafz al-Jalalah
             addStyle(SpanStyle(color = allahRedColor), absStart, absEnd)

@@ -41,8 +41,6 @@ constructor(
     }
 
     val preferredOrder = listOf(
-      "madani_1441_lines",
-      "new_madani_1439_lines",
       "kfgqpc_hafs",
       "kfgqpc_warsh",
       "kfgqpc_qaloon",

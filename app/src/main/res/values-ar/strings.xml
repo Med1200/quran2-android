@@ -323,5 +323,16 @@
   <string name="audio_playback_settings_title">إعدادات التشغيل الصوتي</string>
   <string name="play_recitation_cta">▶   تشغيل التلاوة</string>
   <string name="ayah_sheet_tafsir">تفسير</string>
+  <string name="ayah_sheet_listen">استمع</string>
+  <string name="ayah_sheet_listen_subtitle">تشغيل تلاوة الآية</string>
+  <string name="ayah_sheet_translation">ترجمة</string>
+  <string name="ayah_sheet_bookmark_add">أضف إشارة مرجعية</string>
+  <string name="ayah_sheet_bookmark_remove">إزالة الإشارة المرجعية</string>
+  <string name="ayah_sheet_mutashabihat">المتشابهات</string>
+  <string name="ayah_sheet_no_similar_verses">لا توجد آيات متشابهة</string>
+  <string name="ayah_sheet_similar_verse_single">آية متشابهة واحدة</string>
+  <string name="ayah_sheet_similar_verses_count">%1$s آيات متشابهة</string>
+  <string name="ayah_sheet_copy">نسخ</string>
+  <string name="ayah_sheet_share">شارك</string>
 
 </resources>

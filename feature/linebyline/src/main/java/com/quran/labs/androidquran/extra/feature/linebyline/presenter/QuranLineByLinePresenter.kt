@@ -117,7 +117,9 @@ class QuranLineByLinePresenter @Inject constructor(
     val displayText: DisplayText,
     val displaySettings: com.quran.labs.androidquran.extra.feature.linebyline.model.DisplaySettings,
     val activeAudioAyah: SuraAyah?,
-    val activeAudioWord: Int?
+    val activeAudioWord: Int?,
+    val selectedAyah: SuraAyah? = null,
+    val bookmarkedAyahs: Set<SuraAyah> = emptySet()
   )
 
   fun emptyKfgqpcState(): KfgqpcState = KfgqpcState(
@@ -130,14 +132,28 @@ class QuranLineByLinePresenter @Inject constructor(
     ),
     displaySettings = com.quran.labs.androidquran.extra.feature.linebyline.model.EmptySettings,
     activeAudioAyah = null,
-    activeAudioWord = null
+    activeAudioWord = null,
+    selectedAyah = null,
+    bookmarkedAyahs = emptySet()
   )
 
   fun loadKfgqpcState(): Flow<KfgqpcState> {
     return combine(
       lineByLineSettings.displaySettingsFlow,
-      audioStatusRepository.audioPlaybackFlow
-    ) { displaySettings, audioStatus ->
+      audioStatusRepository.audioPlaybackFlow,
+      readingEventPresenter.ayahSelectionFlow,
+      bookmarksDao.bookmarksForPage(page)
+    ) { displaySettings, audioStatus, ayahSelection, bookmarks ->
+      val showBookmarks = settings.shouldShowBookmarks()
+      val bookmarkedSet = if (showBookmarks) {
+        bookmarks.mapNotNull { b ->
+          val s = b.sura
+          val a = b.ayah
+          if (s != null && a != null) SuraAyah(s, a) else null
+        }.toSet()
+      } else {
+        emptySet()
+      }
       KfgqpcState(
         displayText = DisplayText(
           quranPageInfo.suraName(page),
@@ -148,9 +164,25 @@ class QuranLineByLinePresenter @Inject constructor(
         ),
         displaySettings = displaySettings,
         activeAudioAyah = audioStatus.currentPlaybackAyah(),
-        activeAudioWord = audioStatus.currentPlaybackWord()
+        activeAudioWord = audioStatus.currentPlaybackWord(),
+        selectedAyah = ayahSelection.startSuraAyah(),
+        bookmarkedAyahs = bookmarkedSet
       )
     }
+  }
+
+  fun selectKfgqpcAyah(suraAyah: SuraAyah) {
+    val rect = SelectionRectangle(0f, 0f, 1f, 1f)
+    readingEventPresenter.onAyahSelection(
+      AyahSelection.Ayah(
+        suraAyah = suraAyah,
+        selectionIndicator = SelectionIndicator.SelectedItemPosition(
+          firstItem = rect,
+          lastItem = rect,
+          yScroll = 0f
+        )
+      )
+    )
   }
 
   fun loadPage(): Flow<PageInfo> {

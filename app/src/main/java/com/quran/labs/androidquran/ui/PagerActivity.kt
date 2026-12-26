@@ -500,6 +500,10 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
 
     ayahActionSheet.onDismiss = { endAyahMode() }
     ayahActionSheet.onActionSelected = { actionId -> handleAyahActionSelection(actionId) }
+    ayahActionSheet.onSimilarVerseSelected = { similar ->
+      endAyahMode()
+      jumpToAndHighlight(similar.page, similar.sura, similar.ayah)
+    }
 
     audioStatusBar.onToggleReadingMode = { toggleReadingTranslationMode() }
     audioStatusBar.onToggleNightMode = { toggleQuickNightMode() }
@@ -804,27 +808,61 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
           currentSelection !is SelectionIndicator.ScrollOnly
         if (showSheet) {
           val suraName = quranDisplayData.getSuraName(this, startPosition.sura, false)
+          val suraNameWithPrefix = quranDisplayData.getSuraName(this, startPosition.sura, true)
           val locSura = QuranUtils.getLocalizedNumber(startPosition.sura)
           val locAyah = QuranUtils.getLocalizedNumber(startPosition.ayah)
           val badge = "$locSura:$locAyah"
           val title = if (QuranUtils.isRtl()) {
-            "- الآية $locAyah $suraName"
+            "$suraNameWithPrefix • الآية $locAyah"
           } else {
-            "$suraName - $locAyah"
+            "$suraName • Ayah $locAyah"
           }
+          val editionId = com.quran.labs.androidquran.extra.feature.linebyline.kfgqpc.KfgqpcMushafRepository
+            .editionIdFromPageType(quranSettings.pageType ?: "kfgqpc_hafs")
+          val nightMode = quranSettings.isNightMode
           ayahActionSheet.sheetData = AyahActionSheetView.SheetData(
             visible = true,
             badgeText = badge,
             titleText = title,
-            isBookmarked = ayahActionSheet.sheetData.isBookmarked
+            isBookmarked = ayahActionSheet.sheetData.isBookmarked,
+            isNightMode = nightMode,
+            editionId = editionId,
+            similarVerses = emptyList(),
+            isLoadingSimilar = true
           )
           scope.launch {
             val allBookmarks = bookmarksDao.bookmarks()
             val isBookmarked = allBookmarks.any {
               it.sura == startPosition.sura && it.ayah == startPosition.ayah
             }
+            val rawSimilar = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+              com.quran.labs.androidquran.extra.feature.linebyline.kfgqpc.KfgqpcMushafRepository
+                .findSimilarVerses(
+                  context = applicationContext,
+                  editionId = editionId,
+                  targetSura = startPosition.sura,
+                  targetAyah = startPosition.ayah
+                )
+            }
+            val similarItems = rawSimilar.map { item ->
+              val sName = quranDisplayData.getSuraName(this@PagerActivity, item.sura, true)
+              val sLoc = QuranUtils.getLocalizedNumber(item.sura)
+              val aLoc = QuranUtils.getLocalizedNumber(item.ayah)
+              AyahActionSheetView.SimilarVerseItem(
+                page = item.page,
+                sura = item.sura,
+                ayah = item.ayah,
+                suraName = sName,
+                badgeText = "$sLoc:$aLoc",
+                text = item.text
+              )
+            }
             if (selectionStart == startPosition && ayahActionSheet.sheetData.visible) {
-              ayahActionSheet.sheetData = ayahActionSheet.sheetData.copy(isBookmarked = isBookmarked)
+              ayahActionSheet.sheetData = ayahActionSheet.sheetData.copy(
+                isBookmarked = isBookmarked,
+                similarVerses = similarItems,
+                isLoadingSimilar = false
+              )
             }
           }
         } else {
@@ -1983,7 +2021,38 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     if (start == null || end == null) {
       return
     } else if (!quranFileUtils.hasArabicSearchDatabase()) {
-      showGetRequiredFilesDialog()
+      val editionId = com.quran.labs.androidquran.extra.feature.linebyline.kfgqpc.KfgqpcMushafRepository
+        .editionIdFromPageType(quranSettings.pageType ?: "kfgqpc_hafs")
+      scope.launch {
+        val offlineVerses = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+          com.quran.labs.androidquran.extra.feature.linebyline.kfgqpc.KfgqpcMushafRepository
+            .getVersesInRange(
+              context = applicationContext,
+              editionId = editionId,
+              startSura = start.sura,
+              startAyah = start.ayah,
+              endSura = end.sura,
+              endAyah = end.ayah
+            )
+            .map { v ->
+              QuranText(
+                v.sura,
+                v.ayah,
+                com.quran.labs.androidquran.extra.feature.linebyline.kfgqpc.KfgqpcMushafRepository
+                  .stripAyahNumberSuffix(v.text)
+              )
+            }
+        }
+        if (offlineVerses.isNotEmpty()) {
+          if (isCopy) {
+            shareUtil.copyVerses(this@PagerActivity, offlineVerses)
+          } else {
+            shareUtil.shareVerses(this@PagerActivity, offlineVerses)
+          }
+        } else {
+          showGetRequiredFilesDialog()
+        }
+      }
       return
     }
 

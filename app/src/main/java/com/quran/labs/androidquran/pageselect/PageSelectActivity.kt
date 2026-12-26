@@ -98,7 +98,7 @@ class PageSelectActivity : AppCompatActivity() {
           QuranTheme {
             PageSelectScreen(
               items = pageItems,
-              currentPageType = quranSettings.pageType,
+              currentPageType = quranSettings.pageType?.takeIf { it.startsWith("kfgqpc_") } ?: "kfgqpc_hafs",
               isProcessing = isProcessing,
               onBack = { finish() },
               onSelect = { onPageTypeSelected(it) }
@@ -254,8 +254,6 @@ private fun PageSelectScreen(
           itemsIndexed(items) { idx, chipItem ->
             val selected = idx == pagerState.currentPage
             val shortLabel = when (chipItem.pageType) {
-              "madani_1441_lines" -> if (isRtl) "المدينة ١٤٤١" else "Madani 1441"
-              "new_madani_1439_lines" -> if (isRtl) "المدينة ١٤٣٩" else "Madani 1439"
               "kfgqpc_hafs" -> if (isRtl) "حفص (المجمع)" else "Hafs"
               "kfgqpc_warsh" -> if (isRtl) "ورش" else "Warsh"
               "kfgqpc_qaloon" -> if (isRtl) "قالون" else "Qaloon"
@@ -318,11 +316,7 @@ private fun PageSelectScreen(
             "kfgqpc_soosi" -> if (isRtl) "السوسي عن أبي عمرو • أوفلاين" else "As-Susi • KFGQPC Offline"
             "kfgqpc_bazzi" -> if (isRtl) "البزي عن ابن كثير • أوفلاين" else "Al-Bazzi • KFGQPC Offline"
             "kfgqpc_qumbul" -> if (isRtl) "قنبل عن ابن كثير • أوفلاين" else "Qunbul • KFGQPC Offline"
-            else -> when {
-              item.pageType.contains("1441") -> if (isRtl) "نسخة ١٤٤١ هـ" else "1441H Edition"
-              item.pageType.contains("1439") -> if (isRtl) "نسخة ١٤٣٩ هـ" else "1439H Edition"
-              else -> if (isRtl) "مصحف المدينة" else "Madani"
-            }
+            else -> if (isRtl) "مصحف المدينة" else "Madani"
           }
 
           Surface(

@@ -12,8 +12,6 @@ import com.quran.data.page.provider.madani.KfgqpcQumbulPageProvider
 import com.quran.data.page.provider.madani.KfgqpcShoubaPageProvider
 import com.quran.data.page.provider.madani.KfgqpcSoosiPageProvider
 import com.quran.data.page.provider.madani.KfgqpcWarshPageProvider
-import com.quran.data.page.provider.madani.Madani1439LinesPageProvider
-import com.quran.data.page.provider.madani.Madani1441LinesPageProvider
 import com.quran.data.pageinfo.mapper.AyahMapper
 import com.quran.data.pageinfo.mapper.IdentityAyahMapper
 import com.quran.data.source.PageProvider
@@ -49,19 +47,7 @@ object QuranDataModule {
   @Named(DependencyInjectionConstants.FALLBACK_PAGE_TYPE)
   @JvmStatic
   @Provides
-  fun provideFallbackPageType(): String = "madani_1441_lines"
-
-  @JvmStatic
-  @Provides
-  @IntoMap
-  @StringKey("madani_1441_lines")
-  fun provideMadani1441LinesPageSet(): PageProvider = Madani1441LinesPageProvider()
-
-  @JvmStatic
-  @Provides
-  @IntoMap
-  @StringKey("new_madani_1439_lines")
-  fun provideMadani1439LinesPageSet(): PageProvider = Madani1439LinesPageProvider()
+  fun provideFallbackPageType(): String = "kfgqpc_hafs"
 
   @JvmStatic
   @Provides

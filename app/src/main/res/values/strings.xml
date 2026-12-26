@@ -403,5 +403,16 @@
   <string name="audio_playback_settings_title">Audio Playback Settings</string>
   <string name="play_recitation_cta">▶   Start Recitation</string>
   <string name="ayah_sheet_tafsir">Tafsir</string>
+  <string name="ayah_sheet_listen">Listen</string>
+  <string name="ayah_sheet_listen_subtitle">Play recitation from this ayah</string>
+  <string name="ayah_sheet_translation">Translation</string>
+  <string name="ayah_sheet_bookmark_add">Add Bookmark</string>
+  <string name="ayah_sheet_bookmark_remove">Remove Bookmark</string>
+  <string name="ayah_sheet_mutashabihat">Similar Verses</string>
+  <string name="ayah_sheet_no_similar_verses">No similar verses</string>
+  <string name="ayah_sheet_similar_verse_single">1 similar verse</string>
+  <string name="ayah_sheet_similar_verses_count">%1$s similar verses</string>
+  <string name="ayah_sheet_copy">Copy</string>
+  <string name="ayah_sheet_share">Share</string>
   <string name="recent_chevron_symbol" translatable="false">›</string>
 </resources>

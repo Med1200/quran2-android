@@ -71,7 +71,10 @@ class QuranLineByLineWrapperView(
               ),
               activeAudioAyah = kfgqpcState.value.activeAudioAyah,
               activeAudioWord = kfgqpcState.value.activeAudioWord,
-              onClick = quranLineByLinePresenter::onClick
+              selectedAyah = kfgqpcState.value.selectedAyah,
+              bookmarkedAyahs = kfgqpcState.value.bookmarkedAyahs,
+              onClick = quranLineByLinePresenter::onClick,
+              onAyahSelected = quranLineByLinePresenter::selectKfgqpcAyah
             )
           }
         }
