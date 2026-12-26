@@ -90,11 +90,14 @@ class SheikhAudioDownloadsActivity : ComponentActivity() {
     setContent {
       val sheikhDownloadsState = sheikhDownloadsFlow.collectAsState(null)
 
-      QuranTheme {
+      val isDark = androidx.compose.foundation.isSystemInDarkTheme()
+      val screenBg = if (isDark) androidx.compose.ui.graphics.Color(0xFF111315) else androidx.compose.ui.graphics.Color(0xFFF4FAF7)
+
+      QuranTheme(useDarkTheme = isDark) {
         val currentDownloadState = sheikhDownloadsState.value
         Box(
           modifier = Modifier
-            .background(MaterialTheme.colorScheme.surface)
+            .background(screenBg)
             .fillMaxSize()
             .windowInsetsPadding(
               WindowInsets.systemBars

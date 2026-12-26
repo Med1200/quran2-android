@@ -1,5 +1,6 @@
 package com.quran.labs.androidquran.extra.feature.linebyline.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -37,6 +38,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -130,7 +134,7 @@ fun KfgqpcMushafPage(
   val bookmarkedAyahBg = if (isNightMode) Color(0x2628C77E) else Color(0x1C1FA868)
 
   val fontFamily = remember(editionId) { KfgqpcMushafRepository.getFontFamily(context, editionId) }
-  val suraTitleFont = remember { KfgqpcMushafRepository.getSuraTitleFontFamily(context) }
+  val suraTitleTypeface = remember { KfgqpcMushafRepository.getSuraTitleTypeface(context) }
 
   val verses = produceState<List<KfgqpcVerse>>(initialValue = emptyList(), key1 = editionId, key2 = page) {
     value = withContext(Dispatchers.IO) {
@@ -376,16 +380,38 @@ fun KfgqpcMushafPage(
                     colorFilter = headerColorFilter,
                     modifier = Modifier.fillMaxSize()
                   )
-                  if (suraTitleFont != null && suraNum in 1..114) {
-                    Text(
-                      text = KfgqpcMushafRepository.suraCalligraphyGlyph(suraNum),
-                      style = TextStyle(
-                        fontFamily = suraTitleFont,
-                        fontSize = 27.sp,
-                        color = textColor,
-                        textAlign = TextAlign.Center
-                      )
-                    )
+                  if (suraTitleTypeface != null && suraNum in 1..114) {
+                    val glyph = remember(suraNum) { KfgqpcMushafRepository.suraCalligraphyGlyph(suraNum) }
+                    val inkArgb = textColor.toArgb()
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                      val w = size.width
+                      val h = size.height
+                      if (w > 0f && h > 0f && glyph.isNotEmpty()) {
+                        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                          typeface = suraTitleTypeface
+                          color = inkArgb
+                          textSize = h * 0.72f
+                          textAlign = android.graphics.Paint.Align.LEFT
+                        }
+                        val bounds = android.graphics.Rect()
+                        paint.getTextBounds(glyph, 0, glyph.length, bounds)
+                        val inkW = bounds.width().toFloat().coerceAtLeast(1f)
+                        val inkH = bounds.height().toFloat().coerceAtLeast(1f)
+                        // Exact inner white cartouche of chapter_hdr: x=[0.283..0.747], y=[0.114..0.886]
+                        val safeW = w * 0.39f
+                        val safeH = h * 0.56f
+                        val scale = min(safeW / inkW, safeH / inkH)
+                        paint.textSize = (paint.textSize * scale).coerceAtMost(h * 0.85f)
+                        paint.getTextBounds(glyph, 0, glyph.length, bounds)
+                        val centerX = w * 0.515f
+                        val centerY = h * 0.500f
+                        val drawX = centerX - (bounds.left + bounds.right) * 0.5f
+                        val drawY = centerY - (bounds.top + bounds.bottom) * 0.5f
+                        drawIntoCanvas { canvas ->
+                          canvas.nativeCanvas.drawText(glyph, drawX, drawY, paint)
+                        }
+                      }
+                    }
                   }
                 }
 

@@ -26,18 +26,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.ui.window.Dialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -274,67 +272,181 @@ class QuranSettingsFragment : Fragment() {
             }
 
             if (showDownloadAmountDialog) {
-              AlertDialog(
-                onDismissRequest = { showDownloadAmountDialog = false },
-                containerColor = cardBg,
-                title = {
-                  Text(
-                    text = stringResource(R.string.prefs_download_amount_title),
-                    color = titleColor,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp
-                  )
-                },
-                text = {
-                  Column {
-                    downloadLabels.forEachIndexed { index, label ->
-                      val value = downloadValues.getOrNull(index) ?: return@forEachIndexed
-                      val selected = value == downloadAmountValue
+              val selectedCardBg = if (isDark) Color(0xFF152E22) else Color(0xFFECFBF2)
+              val isRtlLayout = isRtl
+              Dialog(onDismissRequest = { showDownloadAmountDialog = false }) {
+                CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
+                  Surface(
+                    shape = RoundedCornerShape(28.dp),
+                    color = screenBg,
+                    border = BorderStroke(1.dp, cardStroke),
+                    shadowElevation = 16.dp,
+                    modifier = Modifier.fillMaxWidth()
+                  ) {
+                    Column(
+                      modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(20.dp)
+                    ) {
+                      // Header: emerald layers badge + title + circular close button
                       Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
+                      ) {
+                        Box(
+                          contentAlignment = Alignment.Center,
+                          modifier = Modifier
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .background(badgeBg)
+                        ) {
+                          Icon(
+                            painter = painterResource(R.drawable.ic_settings_download_layers),
+                            contentDescription = null,
+                            tint = iconTint,
+                            modifier = Modifier.size(21.dp)
+                          )
+                        }
+
+                        Spacer(modifier = Modifier.width(12.dp))
+
+                        Text(
+                          text = stringResource(R.string.prefs_download_amount_title),
+                          color = titleColor,
+                          fontWeight = FontWeight.Bold,
+                          fontSize = 18.5.sp,
+                          modifier = Modifier.weight(1f)
+                        )
+
+                        Box(
+                          contentAlignment = Alignment.Center,
+                          modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(badgeBg)
+                            .clickable { showDownloadAmountDialog = false }
+                        ) {
+                          Icon(
+                            imageVector = com.quran.labs.androidquran.common.ui.core.QuranIcons.Close,
+                            contentDescription = stringResource(android.R.string.cancel),
+                            tint = iconTint,
+                            modifier = Modifier.size(18.dp)
+                          )
+                        }
+                      }
+
+                      Spacer(modifier = Modifier.height(16.dp))
+
+                      Column(
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                      ) {
+                        downloadLabels.forEachIndexed { index, label ->
+                          val value = downloadValues.getOrNull(index) ?: return@forEachIndexed
+                          val selected = value == downloadAmountValue
+                          val descText = when (value) {
+                            "1" -> if (isRtlLayout) "تحميل الصفحة الحالية فقط" else "Download current page only"
+                            "2" -> if (isRtlLayout) "تحميل السورة كاملة" else "Download the full surah"
+                            "3" -> if (isRtlLayout) "تحميل الجزء كاملاً" else "Download the full juz"
+                            else -> ""
+                          }
+
+                          Surface(
+                            shape = RoundedCornerShape(18.dp),
+                            color = if (selected) selectedCardBg else cardBg,
+                            border = BorderStroke(
+                              width = if (selected) 1.6.dp else 1.dp,
+                              color = if (selected) iconTint else cardStroke
+                            ),
+                            shadowElevation = if (selected) 1.5.dp else 0.5.dp,
+                            modifier = Modifier.fillMaxWidth()
+                          ) {
+                            Row(
+                              verticalAlignment = Alignment.CenterVertically,
+                              modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                  downloadAmountValue = value
+                                  prefs.edit().putString(Constants.PREF_DOWNLOAD_AMOUNT, value).apply()
+                                  showDownloadAmountDialog = false
+                                }
+                                .padding(horizontal = 16.dp, vertical = 14.dp)
+                            ) {
+                              Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                  text = label,
+                                  color = titleColor,
+                                  fontSize = 16.sp,
+                                  fontWeight = FontWeight.Bold
+                                )
+                                if (descText.isNotEmpty()) {
+                                  Spacer(modifier = Modifier.height(2.dp))
+                                  Text(
+                                    text = descText,
+                                    color = subtitleColor,
+                                    fontSize = 12.5.sp
+                                  )
+                                }
+                              }
+
+                              Spacer(modifier = Modifier.width(12.dp))
+
+                              if (selected) {
+                                Box(
+                                  contentAlignment = Alignment.Center,
+                                  modifier = Modifier
+                                    .size(26.dp)
+                                    .clip(CircleShape)
+                                    .background(iconTint)
+                                ) {
+                                  Icon(
+                                    imageVector = com.quran.labs.androidquran.common.ui.core.QuranIcons.Check,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(16.dp)
+                                  )
+                                }
+                              } else {
+                                Surface(
+                                  shape = CircleShape,
+                                  color = Color.Transparent,
+                                  border = BorderStroke(1.6.dp, subtitleColor.copy(alpha = 0.45f)),
+                                  modifier = Modifier.size(24.dp)
+                                ) {}
+                              }
+                            }
+                          }
+                        }
+                      }
+
+                      Spacer(modifier = Modifier.height(16.dp))
+
+                      // Full-width soft mint Cancel pill button
+                      Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = badgeBg,
                         modifier = Modifier
                           .fillMaxWidth()
-                          .clip(RoundedCornerShape(12.dp))
-                          .clickable {
-                            downloadAmountValue = value
-                            prefs.edit().putString(Constants.PREF_DOWNLOAD_AMOUNT, value).apply()
-                            showDownloadAmountDialog = false
-                          }
-                          .padding(vertical = 8.dp, horizontal = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                          .clickable { showDownloadAmountDialog = false }
                       ) {
-                        RadioButton(
-                          selected = selected,
-                          onClick = {
-                            downloadAmountValue = value
-                            prefs.edit().putString(Constants.PREF_DOWNLOAD_AMOUNT, value).apply()
-                            showDownloadAmountDialog = false
-                          },
-                          colors = RadioButtonDefaults.colors(
-                            selectedColor = iconTint,
-                            unselectedColor = subtitleColor
+                        Box(
+                          contentAlignment = Alignment.Center,
+                          modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 12.dp)
+                        ) {
+                          Text(
+                            text = stringResource(android.R.string.cancel),
+                            color = iconTint,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold
                           )
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                          text = label,
-                          color = titleColor,
-                          fontSize = 15.sp,
-                          fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
-                        )
+                        }
                       }
                     }
                   }
-                },
-                confirmButton = {
-                  TextButton(onClick = { showDownloadAmountDialog = false }) {
-                    Text(
-                      text = stringResource(android.R.string.cancel),
-                      color = iconTint,
-                      fontWeight = FontWeight.SemiBold
-                    )
-                  }
                 }
-              )
+              }
             }
           }
         }

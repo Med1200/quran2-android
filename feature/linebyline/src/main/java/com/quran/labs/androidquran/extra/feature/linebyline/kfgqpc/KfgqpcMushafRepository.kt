@@ -71,13 +71,16 @@ object KfgqpcMushafRepository {
     }
   }
 
-  fun getSuraTitleFontFamily(context: Context): FontFamily? {
-    val tf = suraTitleTypeface ?: runCatching {
+  fun getSuraTitleTypeface(context: Context): Typeface? {
+    return suraTitleTypeface ?: runCatching {
       Typeface.createFromAsset(context.applicationContext.assets, "quran_titles.ttf").also {
         suraTitleTypeface = it
       }
     }.getOrNull()
-    return tf?.let { FontFamily(it) }
+  }
+
+  fun getSuraTitleFontFamily(context: Context): FontFamily? {
+    return getSuraTitleTypeface(context)?.let { FontFamily(it) }
   }
 
   fun suraCalligraphyGlyph(sura: Int): String {

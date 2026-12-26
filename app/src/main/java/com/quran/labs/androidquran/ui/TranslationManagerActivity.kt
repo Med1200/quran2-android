@@ -1,30 +1,73 @@
 package com.quran.labs.androidquran.ui
 
-import android.content.DialogInterface
 import android.content.IntentFilter
 import android.os.Bundle
 import android.util.SparseIntArray
-import android.view.Menu
-import android.view.MenuItem
-import android.view.ViewGroup
+import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.view.ActionMode
-import androidx.appcompat.widget.Toolbar
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.updateLayoutParams
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
-import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
-import com.google.android.material.snackbar.Snackbar
 import com.quran.labs.androidquran.QuranApplication
 import com.quran.labs.androidquran.R
-import com.quran.labs.androidquran.dao.translation.TranslationHeader
+import com.quran.labs.androidquran.common.ui.core.QuranIcons
+import com.quran.labs.androidquran.common.ui.core.QuranTheme
+import com.quran.labs.androidquran.common.ui.core.modifier.autoMirror
 import com.quran.labs.androidquran.dao.translation.TranslationItem
-import com.quran.labs.androidquran.dao.translation.TranslationRowData
 import com.quran.labs.androidquran.database.DatabaseHandler.Companion.clearDatabaseHandlerIfExists
 import com.quran.labs.androidquran.presenter.translation.TranslationManagerPresenter
 import com.quran.labs.androidquran.service.QuranDownloadService
@@ -32,13 +75,11 @@ import com.quran.labs.androidquran.service.util.DefaultDownloadReceiver
 import com.quran.labs.androidquran.service.util.DefaultDownloadReceiver.SimpleDownloadListener
 import com.quran.labs.androidquran.service.util.QuranDownloadNotifier
 import com.quran.labs.androidquran.service.util.ServiceIntentHelper.getDownloadIntent
-import com.quran.labs.androidquran.ui.adapter.DownloadedItemActionListener
-import com.quran.labs.androidquran.ui.adapter.DownloadedMenuActionListener
-import com.quran.labs.androidquran.ui.adapter.TranslationsAdapter
 import com.quran.labs.androidquran.util.QuranFileUtils
 import com.quran.labs.androidquran.util.QuranSettings
+import com.quran.labs.androidquran.util.QuranUtils
+import com.quran.mobile.feature.downloadmanager.R as DownloadR
 import dev.zacsweers.metro.Inject
-import io.reactivex.rxjava3.disposables.Disposable
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.catch
@@ -47,19 +88,17 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.io.File
-import kotlin.math.max
 
-class TranslationManagerActivity : AppCompatActivity(), SimpleDownloadListener,
-  DownloadedMenuActionListener {
-  private var allItems: List<TranslationItem> = emptyList()
-  private var currentSortedDownloads: List<TranslationItem> = emptyList()
-  private var originalSortedDownloads: List<TranslationItem> = emptyList()
+class TranslationManagerActivity : AppCompatActivity(), SimpleDownloadListener {
+  private var allItems by mutableStateOf<List<TranslationItem>>(emptyList())
+  private var isRefreshing by mutableStateOf(true)
+  private var downloadingItemId by mutableStateOf<Int?>(null)
+  private var pendingDeleteItem by mutableStateOf<TranslationItem?>(null)
+
   private var translationPositions: SparseIntArray = SparseIntArray()
   private var downloadingItem: TranslationItem? = null
   private var databaseDirectory: File? = null
   private var downloadReceiver: DefaultDownloadReceiver? = null
-  private var actionMode: ActionMode? = null
-  private var downloadedItemActionListener: DownloadedItemActionListener? = null
 
   @Inject
   lateinit var presenter: TranslationManagerPresenter
@@ -70,16 +109,6 @@ class TranslationManagerActivity : AppCompatActivity(), SimpleDownloadListener,
   @Inject
   lateinit var quranSettings: QuranSettings
 
-  private lateinit var adapter: TranslationsAdapter
-  private lateinit var selectionListener: TranslationSelectionListener
-  private lateinit var onClickDownloadDisposable: Disposable
-  private lateinit var onClickRemoveDisposable: Disposable
-  private lateinit var onClickRankUpDisposable: Disposable
-  private lateinit var onClickRankDownDisposable: Disposable
-
-  private lateinit var translationSwipeRefresh: SwipeRefreshLayout
-  private lateinit var translationRecycler: RecyclerView
-
   private val scope = MainScope()
 
   public override fun onCreate(savedInstanceState: Bundle?) {
@@ -87,66 +116,35 @@ class TranslationManagerActivity : AppCompatActivity(), SimpleDownloadListener,
     enableEdgeToEdge()
 
     (application as QuranApplication).applicationComponent.inject(this)
-    setContentView(R.layout.translation_manager)
-    translationSwipeRefresh = findViewById(R.id.translation_swipe_refresh)
-
-    val toolbar = findViewById<Toolbar>(R.id.toolbar)
-    toolbar.setTitle(R.string.menu_translation)
-    setSupportActionBar(toolbar)
-    val ab = supportActionBar
-    ab?.setDisplayHomeAsUpEnabled(true)
-
-    val root = findViewById<ViewGroup>(R.id.root)
-    ViewCompat.setOnApplyWindowInsetsListener(root) { _, windowInsets ->
-      val insets = windowInsets.getInsets(
-        WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
-      )
-      root.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-        topMargin = insets.top
-        leftMargin = insets.left
-        rightMargin = insets.right
-      }
-
-      windowInsets
-    }
-
-    translationRecycler = findViewById(R.id.translation_recycler)
-    val layoutManager: RecyclerView.LayoutManager = LinearLayoutManager(this)
-    translationRecycler.setLayoutManager(layoutManager)
-    adapter = TranslationsAdapter(this)
-    translationRecycler.setAdapter(adapter)
-
-    ViewCompat.setOnApplyWindowInsetsListener(translationRecycler) { view, windowInsets ->
-      val insets = windowInsets.getInsets(
-        WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
-      )
-      translationRecycler.updateLayoutParams<ViewGroup.LayoutParams> {
-        // top, left, right are handled by QuranActivity
-        view.setPadding(0, 0, 0, insets.bottom)
-      }
-
-      windowInsets
-    }
-
-    selectionListener = TranslationSelectionListener(adapter)
     databaseDirectory = quranFileUtils.getQuranDatabaseDirectory()
 
-    val actionBar = supportActionBar
-    if (actionBar != null) {
-      actionBar.setDisplayHomeAsUpEnabled(true)
-      actionBar.setTitle(R.string.prefs_translations)
-    }
+    setContentView(
+      ComposeView(this).apply {
+        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+        setContent {
+          val isDark = quranSettings.isNightMode || isSystemInDarkTheme()
+          QuranTheme(useDarkTheme = isDark) {
+            TranslationManagerScreen(
+              allItems = allItems,
+              isRefreshing = isRefreshing,
+              downloadingItemId = downloadingItemId,
+              pendingDeleteItem = pendingDeleteItem,
+              isDark = isDark,
+              onBack = { finish() },
+              onRefresh = { refreshTranslations(true) },
+              onDownloadClick = { downloadItem(it) },
+              onRequestDelete = { pendingDeleteItem = it },
+              onDismissDelete = { pendingDeleteItem = null },
+              onConfirmDelete = { item ->
+                pendingDeleteItem = null
+                performRemoveItem(item)
+              }
+            )
+          }
+        }
+      }
+    )
 
-    onClickDownloadDisposable = adapter.getOnClickDownloadSubject()
-      .subscribe { translationRowData: TranslationRowData -> downloadItem(translationRowData) }
-    onClickRemoveDisposable = adapter.getOnClickRemoveSubject()
-      .subscribe { translationRowData: TranslationRowData -> removeItem(translationRowData) }
-    onClickRankUpDisposable = adapter.getOnClickRankUpSubject()
-      .subscribe { targetRow: TranslationRowData -> rankUpItem(targetRow) }
-    onClickRankDownDisposable = adapter.getOnClickRankDownSubject()
-      .subscribe { targetRow: TranslationRowData -> rankDownItem(targetRow) }
-    translationSwipeRefresh.setOnRefreshListener { onRefresh() }
-    translationSwipeRefresh.isRefreshing = true
     refreshTranslations()
   }
 
@@ -163,30 +161,17 @@ class TranslationManagerActivity : AppCompatActivity(), SimpleDownloadListener,
 
   override fun onDestroy() {
     scope.cancel()
-    onClickDownloadDisposable.dispose()
-    onClickRemoveDisposable.dispose()
-    onClickRankUpDisposable.dispose()
-    onClickRankDownDisposable.dispose()
     super.onDestroy()
   }
 
-  override fun onOptionsItemSelected(item: MenuItem): Boolean {
-    return if (item.itemId == android.R.id.home) {
-      finish()
-      true
-    } else {
-      super.onOptionsItemSelected(item)
-    }
-  }
-
   override fun handleDownloadSuccess() {
-    val downloadingItem = downloadingItem
-    if (downloadingItem != null) {
-      if (downloadingItem.exists()) {
+    val downloading = downloadingItem
+    if (downloading != null) {
+      if (downloading.exists()) {
         try {
           val f = File(
             databaseDirectory,
-            downloadingItem.translation.fileName + UPGRADING_EXTENSION
+            downloading.translation.fileName + UPGRADING_EXTENSION
           )
           if (f.exists()) {
             f.delete()
@@ -196,37 +181,35 @@ class TranslationManagerActivity : AppCompatActivity(), SimpleDownloadListener,
         }
       }
 
-      // TODO: we can avoid the cost of sorting once we can listen to db updates
-      // in which case we'd set the local version as -1 so it gets properly assigned after.
-      val sortedItems = sortedDownloadedItems()
+      val sortedItems = allItems.filter { it.exists() }.sortedBy { it.displayOrder }
       val lastDisplayOrder =
         if (sortedItems.isEmpty()) 0 else sortedItems[sortedItems.size - 1].displayOrder
-      val (_, _, currentVersion) = downloadingItem.translation
+      val (_, _, currentVersion) = downloading.translation
       updateTranslationItem(
-        downloadingItem.withLocalVersionAndDisplayOrder(
+        downloading.withLocalVersionAndDisplayOrder(
           currentVersion, lastDisplayOrder + 1
         )
       )
 
-      // update active translations and add this item to it
       val settings = QuranSettings.getInstance(this)
       val activeTranslations = settings.activeTranslations
-      activeTranslations.add(downloadingItem.translation.fileName)
+      activeTranslations.add(downloading.translation.fileName)
       settings.activeTranslations = activeTranslations
     }
     this.downloadingItem = null
-    generateListItems()
+    this.downloadingItemId = null
+    checkUpgradeFlag()
   }
 
   override fun handleDownloadFailure(errId: Int) {
-    val downloadingItem = downloadingItem
-    if (downloadingItem != null && downloadingItem.exists()) {
+    val downloading = downloadingItem
+    if (downloading != null && downloading.exists()) {
       try {
         val f = File(
           databaseDirectory,
-          downloadingItem.translation.fileName + UPGRADING_EXTENSION
+          downloading.translation.fileName + UPGRADING_EXTENSION
         )
-        val destFile = File(databaseDirectory, downloadingItem.translation.fileName)
+        val destFile = File(databaseDirectory, downloading.translation.fileName)
         if (f.exists() && !destFile.exists()) {
           f.renameTo(destFile)
         } else {
@@ -237,13 +220,11 @@ class TranslationManagerActivity : AppCompatActivity(), SimpleDownloadListener,
       }
     }
     this.downloadingItem = null
-  }
-
-  private fun onRefresh() {
-    refreshTranslations(true)
+    this.downloadingItemId = null
   }
 
   private fun refreshTranslations(forceDownload: Boolean = false) {
+    isRefreshing = true
     presenter.getTranslations(forceDownload)
       .onEach { onTranslationsUpdated(it) }
       .catch { onErrorDownloadTranslations() }
@@ -252,8 +233,8 @@ class TranslationManagerActivity : AppCompatActivity(), SimpleDownloadListener,
 
   private fun updateTranslationItem(updated: TranslationItem) {
     val id = updated.translation.id
-    val allItemsIndex = translationPositions[id]
-    if (allItems.size > allItemsIndex) {
+    val allItemsIndex = translationPositions[id, -1]
+    if (allItemsIndex >= 0 && allItems.size > allItemsIndex) {
       allItems = allItems.toMutableList().apply {
         removeAt(allItemsIndex)
         add(allItemsIndex, updated)
@@ -264,104 +245,58 @@ class TranslationManagerActivity : AppCompatActivity(), SimpleDownloadListener,
     }
   }
 
-  private fun updateDownloadedItems() {
-    val translations = adapter.getTranslations().toMutableList()
-    val downloadedItemCount = currentSortedDownloads.size
-    if (downloadedItemCount + 1 <= translations.size) {
-      for (i in 0 until downloadedItemCount) {
-        translations.removeAt(1)
-      }
-      translations.addAll(1, currentSortedDownloads)
-      adapter.setTranslations(translations)
-      adapter.notifyDataSetChanged()
-    }
-  }
-
   private fun onErrorDownloadTranslations() {
-    translationSwipeRefresh.isRefreshing = false
-    Snackbar
-      .make(
-        translationRecycler,
-        R.string.error_getting_translation_list,
-        Snackbar.LENGTH_SHORT
-      )
-      .show()
+    isRefreshing = false
+    Toast.makeText(this, R.string.error_getting_translation_list, Toast.LENGTH_SHORT).show()
   }
 
   private fun onTranslationsUpdated(items: List<TranslationItem>) {
-    translationSwipeRefresh.isRefreshing = false
+    isRefreshing = false
     val itemsSparseArray = SparseIntArray(items.size)
-    var i = 0
-    val itemsSize = items.size
-    while (i < itemsSize) {
-      val (translation) = items[i]
-      itemsSparseArray.put(translation.id, i)
-      i++
+    items.forEachIndexed { idx, item ->
+      itemsSparseArray.put(item.translation.id, idx)
     }
-    allItems = items
     translationPositions = itemsSparseArray
-    generateListItems()
+    allItems = items
+    checkUpgradeFlag()
   }
 
-  private fun generateListItems() {
-    val (downloaded, notDownloaded) = allItems.partition { it.exists() }
-
-    // sort by display order
-    val sortedDownloads = downloaded.sortedBy { it.displayOrder }
-
-    val resultList = buildList {
-      if (downloaded.isNotEmpty()) {
-        add(TranslationHeader(getString(R.string.downloaded_translations)))
-        addAll(sortedDownloads)
-      }
-      add(TranslationHeader(getString(R.string.available_translations)))
-      addAll(notDownloaded)
-    }
-
-    val needsUpgrade = sortedDownloads.any { it.needsUpgrade() }
+  private fun checkUpgradeFlag() {
+    val needsUpgrade = allItems.any { it.exists() && it.needsUpgrade() }
     if (!needsUpgrade) {
       quranSettings.setHaveUpdatedTranslations(false)
     }
-
-    originalSortedDownloads = ArrayList(downloaded)
-    currentSortedDownloads = ArrayList(downloaded)
-    adapter.setTranslations(resultList)
-    adapter.notifyDataSetChanged()
   }
 
-  private fun downloadItem(translationRowData: TranslationRowData) {
-    val selectedItem = translationRowData as TranslationItem
+  private fun downloadItem(selectedItem: TranslationItem) {
     if (selectedItem.exists() && !selectedItem.needsUpgrade()) {
       return
     }
     downloadingItem = selectedItem
+    downloadingItemId = selectedItem.translation.id
     val (_, _, _, _, _, fileName, url) = selectedItem.translation
     clearDatabaseHandlerIfExists(fileName)
     if (downloadReceiver == null) {
-      val downloadReceiver = DefaultDownloadReceiver(
+      val receiver = DefaultDownloadReceiver(
         this,
         QuranDownloadService.DOWNLOAD_TYPE_TRANSLATION
       )
       LocalBroadcastManager.getInstance(this).registerReceiver(
-        downloadReceiver, IntentFilter(
+        receiver, IntentFilter(
           QuranDownloadNotifier.ProgressIntent.INTENT_NAME
         )
       )
-      this.downloadReceiver = downloadReceiver
+      this.downloadReceiver = receiver
     }
     downloadReceiver!!.setListener(this)
 
-    // actually start the download
     val destination = databaseDirectory
     Timber.d("downloading %s to %s", url, destination)
     if (selectedItem.exists()) {
       try {
         val f = File(destination, fileName)
         if (f.exists()) {
-          val newPath = File(
-            destination,
-            fileName + UPGRADING_EXTENSION
-          )
+          val newPath = File(destination, fileName + UPGRADING_EXTENSION)
           if (newPath.exists()) {
             newPath.delete()
           }
@@ -372,7 +307,6 @@ class TranslationManagerActivity : AppCompatActivity(), SimpleDownloadListener,
       }
     }
 
-    // start the download
     val notificationTitle = selectedItem.name()
     val intent = getDownloadIntent(
       this, url,
@@ -384,169 +318,641 @@ class TranslationManagerActivity : AppCompatActivity(), SimpleDownloadListener,
       filename += ".zip"
     }
     intent.putExtra(QuranDownloadService.EXTRA_OUTPUT_FILE_NAME, filename)
+    intent.putExtra(QuranDownloadService.EXTRA_SILENT_BACKGROUND, true)
     startService(intent)
   }
 
-  private fun removeItem(translationRowData: TranslationRowData) {
-    val selectedItem = translationRowData as TranslationItem
-    val msg = String.format(getString(R.string.remove_dlg_msg), selectedItem.name())
-    val builder = AlertDialog.Builder(this)
-    builder.setTitle(R.string.remove_dlg_title)
-      .setMessage(msg)
-      .setPositiveButton(
-        com.quran.mobile.common.ui.core.R.string.remove_button
-      ) { _: DialogInterface?, _: Int ->
-        if (removeTranslation(selectedItem.translation.fileName)) {
-          val updatedItem = selectedItem.withTranslationRemoved()
-          updateTranslationItem(updatedItem)
+  private fun performRemoveItem(selectedItem: TranslationItem) {
+    if (removeTranslation(selectedItem.translation.fileName)) {
+      val updatedItem = selectedItem.withTranslationRemoved()
+      updateTranslationItem(updatedItem)
 
-          // remove from active translations
-          val settings = QuranSettings.getInstance(this)
-          val activeTranslations = settings.activeTranslations
-          activeTranslations.remove(selectedItem.translation.fileName)
-          settings.activeTranslations = activeTranslations
-          generateListItems()
-        }
-      }
-      .setNegativeButton(
-        com.quran.mobile.common.ui.core.R.string.cancel
-      ) { dialog: DialogInterface, i: Int -> dialog.dismiss() }
-    builder.show()
-  }
-
-  private fun sortedDownloadedItems(): List<TranslationItem> {
-    return allItems.filter { it.exists() }.sortedBy { it.displayOrder }
-  }
-
-  private fun rankDownItem(targetRow: TranslationRowData) {
-    val targetItem = targetRow as TranslationItem
-    val targetTranslationId = targetItem.translation.id
-    val targetIndex = currentSortedDownloads.indexOfFirst { it.translation.id == targetTranslationId }
-    if (targetIndex >= 0) {
-      val sortedDownloads = currentSortedDownloads.toMutableList()
-      sortedDownloads.removeAt(targetIndex)
-      val updatedItem = targetItem.withDisplayOrder(targetItem.displayOrder + 1)
-      if (targetIndex + 1 < sortedDownloads.size) {
-        sortedDownloads.add(targetIndex + 1, updatedItem)
-      } else {
-        sortedDownloads.add(updatedItem)
-      }
-      currentSortedDownloads = sortedDownloads
-      updateDownloadedItems()
-    }
-  }
-
-  private fun rankUpItem(targetRow: TranslationRowData) {
-    val targetItem = targetRow as TranslationItem
-    val targetTranslationId = targetItem.translation.id
-    val targetIndex = currentSortedDownloads.indexOfFirst { it.translation.id == targetTranslationId }
-    if (targetIndex >= 0) {
-      val sortedDownloads = currentSortedDownloads.toMutableList()
-      sortedDownloads.removeAt(targetIndex)
-      val updatedItem = targetItem.withDisplayOrder(targetItem.displayOrder - 1)
-      sortedDownloads.add(max(targetIndex - 1, 0), updatedItem)
-      currentSortedDownloads = sortedDownloads
-      updateDownloadedItems()
-    }
-  }
-
-  private fun updateTranslationOrdersIfNecessary() {
-    if (originalSortedDownloads != currentSortedDownloads) {
-      val normalizedSortOrders: List<TranslationItem> =
-        currentSortedDownloads.mapIndexed { index, item ->
-          item.withDisplayOrder(index + 1)
-        }
-
-      originalSortedDownloads = normalizedSortOrders
-      currentSortedDownloads = normalizedSortOrders
-      scope.launch {
-        presenter.updateItemOrdering(normalizedSortOrders)
-      }
+      val settings = QuranSettings.getInstance(this)
+      val activeTranslations = settings.activeTranslations
+      activeTranslations.remove(selectedItem.translation.fileName)
+      settings.activeTranslations = activeTranslations
+      checkUpgradeFlag()
     }
   }
 
   private fun removeTranslation(fileName: String): Boolean {
-    var path = quranFileUtils.getQuranDatabaseDirectory()
+    val path = quranFileUtils.getQuranDatabaseDirectory()
     val f = File(path, fileName)
     return f.delete()
-  }
-
-  override fun startMenuAction(
-    item: TranslationItem,
-    downloadedItemActionListener: DownloadedItemActionListener?
-  ) {
-    this.downloadedItemActionListener = downloadedItemActionListener
-    if (actionMode != null) {
-      actionMode!!.finish()
-      selectionListener.clearSelection()
-    } else {
-      selectionListener.handleSelection(item)
-      actionMode = startSupportActionMode(ModeCallback())
-    }
-  }
-
-  override fun finishMenuAction() {
-    actionMode?.finish()
-    selectionListener.clearSelection()
-    downloadedItemActionListener = null
-  }
-
-  internal class TranslationSelectionListener(private val adapter: TranslationsAdapter) {
-    fun handleSelection(item: TranslationItem?) {
-      adapter.setSelectedItem(item)
-    }
-
-    fun clearSelection() {
-      adapter.setSelectedItem(null)
-    }
-  }
-
-  private inner class ModeCallback : ActionMode.Callback {
-    override fun onCreateActionMode(mode: ActionMode, menu: Menu): Boolean {
-      val inflater = menuInflater
-      inflater.inflate(R.menu.downloaded_translation_menu, menu)
-      return true
-    }
-
-    override fun onPrepareActionMode(mode: ActionMode, menu: Menu): Boolean {
-      return false
-    }
-
-    override fun onActionItemClicked(mode: ActionMode, item: MenuItem): Boolean {
-      val itemId = item.itemId
-      when (itemId) {
-          R.id.dtm_delete -> {
-            downloadedItemActionListener?.handleDeleteItemAction()
-            endAction()
-          }
-          R.id.dtm_move_up -> {
-            downloadedItemActionListener?.handleRankUpItemAction()
-          }
-          R.id.dtm_move_down -> {
-            downloadedItemActionListener?.handleRankDownItemAction()
-          }
-      }
-      return false
-    }
-
-    override fun onDestroyActionMode(mode: ActionMode) {
-      if (mode === actionMode) {
-        selectionListener.clearSelection()
-        actionMode = null
-        updateTranslationOrdersIfNecessary()
-      }
-    }
-
-    private fun endAction() {
-      if (actionMode != null) {
-        selectionListener.clearSelection()
-        actionMode!!.finish()
-      }
-    }
   }
 
   companion object {
     const val TRANSLATION_DOWNLOAD_KEY = "TRANSLATION_DOWNLOAD_KEY"
     private const val UPGRADING_EXTENSION = ".old"
+  }
+}
+
+@Composable
+private fun TranslationManagerScreen(
+  allItems: List<TranslationItem>,
+  isRefreshing: Boolean,
+  downloadingItemId: Int?,
+  pendingDeleteItem: TranslationItem?,
+  isDark: Boolean,
+  onBack: () -> Unit,
+  onRefresh: () -> Unit,
+  onDownloadClick: (TranslationItem) -> Unit,
+  onRequestDelete: (TranslationItem) -> Unit,
+  onDismissDelete: () -> Unit,
+  onConfirmDelete: (TranslationItem) -> Unit
+) {
+  val isRtl = QuranUtils.isRtl()
+  val layoutDirection = if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+
+  val screenBg = if (isDark) Color(0xFF111315) else Color(0xFFF4FAF7)
+  val cardBg = if (isDark) Color(0xFF1B1F23) else Color.White
+  val cardStroke = if (isDark) Color(0xFF264738) else Color(0xFFDDF3E8)
+  val badgeBg = if (isDark) Color(0xFF152B21) else Color(0xFFE3F9ED)
+  val emerald = if (isDark) Color(0xFF5EE5A3) else Color(0xFF1FA868)
+  val titleColor = if (isDark) Color(0xFFF3F4F6) else Color(0xFF111827)
+  val subtitleColor = if (isDark) Color(0xFF9CA3AF) else Color(0xFF6B7280)
+  val dividerColor = if (isDark) Color(0xFF24302B) else Color(0xFFEEF5F1)
+  val dangerRed = if (isDark) Color(0xFFF87171) else Color(0xFFDC2626)
+  val dangerBg = if (isDark) Color(0xFF2B181A) else Color(0xFFFEECEC)
+
+  var searchQuery by remember { mutableStateOf("") }
+
+  val filteredItems = remember(allItems, searchQuery) {
+    val q = searchQuery.trim()
+    if (q.isEmpty()) {
+      allItems
+    } else {
+      allItems.filter { item ->
+        item.name().contains(q, ignoreCase = true) ||
+          (item.translation.translatorNameLocalized?.contains(q, ignoreCase = true) == true) ||
+          (item.translation.translator?.contains(q, ignoreCase = true) == true)
+      }
+    }
+  }
+
+  val downloadedItems = remember(filteredItems) {
+    filteredItems.filter { it.exists() }.sortedBy { it.displayOrder }
+  }
+  val availableItems = remember(filteredItems) {
+    filteredItems.filter { !it.exists() }
+  }
+
+  val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+  val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
+  CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
+    Column(
+      modifier = Modifier
+        .fillMaxSize()
+        .background(screenBg)
+        .padding(top = topInset)
+    ) {
+      // Nano Banana Top Header Bar
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(horizontal = 16.dp, vertical = 12.dp)
+      ) {
+        Box(
+          contentAlignment = Alignment.Center,
+          modifier = Modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .background(badgeBg)
+            .clickable(onClick = onBack)
+        ) {
+          Icon(
+            imageVector = QuranIcons.ArrowBack,
+            contentDescription = null,
+            tint = emerald,
+            modifier = Modifier
+              .size(20.dp)
+              .autoMirror()
+          )
+        }
+
+        Spacer(modifier = Modifier.width(12.dp))
+
+        Column(modifier = Modifier.weight(1f)) {
+          Text(
+            text = stringResource(R.string.prefs_translations),
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold,
+            color = titleColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+          )
+        }
+
+        Box(
+          contentAlignment = Alignment.Center,
+          modifier = Modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .background(badgeBg)
+            .clickable(enabled = !isRefreshing, onClick = onRefresh)
+        ) {
+          if (isRefreshing) {
+            CircularProgressIndicator(
+              color = emerald,
+              strokeWidth = 2.dp,
+              modifier = Modifier.size(18.dp)
+            )
+          } else {
+            Icon(
+              imageVector = QuranIcons.Repeat,
+              contentDescription = null,
+              tint = emerald,
+              modifier = Modifier.size(20.dp)
+            )
+          }
+        }
+      }
+
+      // Sleek Pill Search Bar matching Nano Banana mockup
+      Surface(
+        shape = RoundedCornerShape(999.dp),
+        color = cardBg,
+        border = BorderStroke(1.dp, cardStroke),
+        shadowElevation = 1.dp,
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(horizontal = 16.dp)
+          .padding(bottom = 12.dp)
+      ) {
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 11.dp)
+        ) {
+          Icon(
+            imageVector = QuranIcons.Search,
+            contentDescription = null,
+            tint = emerald,
+            modifier = Modifier.size(20.dp)
+          )
+          Spacer(modifier = Modifier.width(10.dp))
+          Box(modifier = Modifier.weight(1f)) {
+            if (searchQuery.isEmpty()) {
+              Text(
+                text = if (isRtl) "ابحث في التفاسير والترجمات..." else "Search tafsirs & translations...",
+                color = subtitleColor,
+                fontSize = 14.sp
+              )
+            }
+            BasicTextField(
+              value = searchQuery,
+              onValueChange = { searchQuery = it },
+              singleLine = true,
+              textStyle = TextStyle(
+                color = titleColor,
+                fontSize = 14.5.sp,
+                fontWeight = FontWeight.Medium
+              ),
+              cursorBrush = SolidColor(emerald),
+              modifier = Modifier.fillMaxWidth()
+            )
+          }
+          if (searchQuery.isNotEmpty()) {
+            Icon(
+              imageVector = QuranIcons.Close,
+              contentDescription = null,
+              tint = subtitleColor,
+              modifier = Modifier
+                .size(18.dp)
+                .clickable { searchQuery = "" }
+            )
+          }
+        }
+      }
+
+      if (isRefreshing && allItems.isEmpty()) {
+        Box(
+          modifier = Modifier
+            .fillMaxWidth()
+            .weight(1f),
+          contentAlignment = Alignment.Center
+        ) {
+          CircularProgressIndicator(color = emerald)
+        }
+      } else {
+        LazyColumn(
+          modifier = Modifier
+            .fillMaxWidth()
+            .weight(1f),
+          contentPadding = PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
+            top = 2.dp,
+            bottom = bottomInset + 20.dp
+          ),
+          verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+          if (downloadedItems.isNotEmpty()) {
+            item(key = "hdr_downloaded") {
+              SectionHeaderRow(
+                title = stringResource(R.string.downloaded_translations),
+                count = downloadedItems.size,
+                emerald = emerald,
+                badgeBg = badgeBg
+              )
+            }
+
+            item(key = "card_downloaded") {
+              Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = cardBg,
+                border = BorderStroke(1.dp, cardStroke),
+                shadowElevation = 1.dp,
+                modifier = Modifier.fillMaxWidth()
+              ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                  downloadedItems.forEachIndexed { idx, item ->
+                    TranslationCardRow(
+                      item = item,
+                      isDownloading = downloadingItemId == item.translation.id,
+                      isRtl = isRtl,
+                      badgeBg = badgeBg,
+                      emerald = emerald,
+                      titleColor = titleColor,
+                      subtitleColor = subtitleColor,
+                      dangerRed = dangerRed,
+                      dangerBg = dangerBg,
+                      onDownloadClick = { onDownloadClick(item) },
+                      onDeleteClick = { onRequestDelete(item) }
+                    )
+                    if (idx < downloadedItems.lastIndex) {
+                      HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        thickness = 1.dp,
+                        color = dividerColor
+                      )
+                    }
+                  }
+                }
+              }
+            }
+          }
+
+          if (availableItems.isNotEmpty()) {
+            item(key = "hdr_available") {
+              SectionHeaderRow(
+                title = stringResource(R.string.available_translations),
+                count = availableItems.size,
+                emerald = emerald,
+                badgeBg = badgeBg,
+                modifier = Modifier.padding(top = if (downloadedItems.isNotEmpty()) 4.dp else 0.dp)
+              )
+            }
+
+            item(key = "card_available") {
+              Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = cardBg,
+                border = BorderStroke(1.dp, cardStroke),
+                shadowElevation = 1.dp,
+                modifier = Modifier.fillMaxWidth()
+              ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                  availableItems.forEachIndexed { idx, item ->
+                    TranslationCardRow(
+                      item = item,
+                      isDownloading = downloadingItemId == item.translation.id,
+                      isRtl = isRtl,
+                      badgeBg = badgeBg,
+                      emerald = emerald,
+                      titleColor = titleColor,
+                      subtitleColor = subtitleColor,
+                      dangerRed = dangerRed,
+                      dangerBg = dangerBg,
+                      onDownloadClick = { onDownloadClick(item) },
+                      onDeleteClick = { onRequestDelete(item) }
+                    )
+                    if (idx < availableItems.lastIndex) {
+                      HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        thickness = 1.dp,
+                        color = dividerColor
+                      )
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+
+    if (pendingDeleteItem != null) {
+      Dialog(onDismissRequest = onDismissDelete) {
+        Surface(
+          shape = RoundedCornerShape(26.dp),
+          color = screenBg,
+          border = BorderStroke(1.dp, cardStroke),
+          shadowElevation = 12.dp,
+          modifier = Modifier.fillMaxWidth()
+        ) {
+          Column(
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(20.dp)
+          ) {
+            Text(
+              text = stringResource(R.string.remove_dlg_title),
+              fontSize = 18.sp,
+              fontWeight = FontWeight.Bold,
+              color = titleColor
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+              text = String.format(
+                stringResource(R.string.remove_dlg_msg),
+                pendingDeleteItem.name()
+              ),
+              fontSize = 14.sp,
+              lineHeight = 22.sp,
+              color = subtitleColor
+            )
+            Spacer(modifier = Modifier.height(18.dp))
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+              TextButton(
+                onClick = onDismissDelete,
+                shape = RoundedCornerShape(999.dp),
+                modifier = Modifier
+                  .weight(1f)
+                  .clip(RoundedCornerShape(999.dp))
+                  .background(badgeBg)
+              ) {
+                Text(
+                  text = stringResource(com.quran.mobile.common.ui.core.R.string.cancel),
+                  color = emerald,
+                  fontWeight = FontWeight.Bold
+                )
+              }
+              Button(
+                onClick = { onConfirmDelete(pendingDeleteItem) },
+                shape = RoundedCornerShape(999.dp),
+                colors = ButtonDefaults.buttonColors(
+                  containerColor = dangerRed,
+                  contentColor = Color.White
+                ),
+                modifier = Modifier.weight(1f)
+              ) {
+                Text(
+                  text = stringResource(com.quran.mobile.common.ui.core.R.string.remove_button),
+                  fontWeight = FontWeight.Bold
+                )
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun SectionHeaderRow(
+  title: String,
+  count: Int,
+  emerald: Color,
+  badgeBg: Color,
+  modifier: Modifier = Modifier
+) {
+  Row(
+    verticalAlignment = Alignment.CenterVertically,
+    modifier = modifier
+      .fillMaxWidth()
+      .padding(horizontal = 4.dp)
+  ) {
+    Text(
+      text = title,
+      color = emerald,
+      fontSize = 14.5.sp,
+      fontWeight = FontWeight.Bold
+    )
+    Spacer(modifier = Modifier.width(8.dp))
+    Surface(
+      shape = RoundedCornerShape(999.dp),
+      color = badgeBg
+    ) {
+      Text(
+        text = QuranUtils.getLocalizedNumber(count),
+        color = emerald,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier.padding(horizontal = 9.dp, vertical = 2.dp)
+      )
+    }
+  }
+}
+
+@Composable
+private fun TranslationCardRow(
+  item: TranslationItem,
+  isDownloading: Boolean,
+  isRtl: Boolean,
+  badgeBg: Color,
+  emerald: Color,
+  titleColor: Color,
+  subtitleColor: Color,
+  dangerRed: Color,
+  dangerBg: Color,
+  onDownloadClick: () -> Unit,
+  onDeleteClick: () -> Unit
+) {
+  val subtitle = when {
+    item.exists() && item.needsUpgrade() -> stringResource(R.string.update_available)
+    !item.translation.translatorNameLocalized.isNullOrBlank() -> item.translation.translatorNameLocalized!!
+    !item.translation.translator.isNullOrBlank() -> item.translation.translator!!
+    else -> ""
+  }
+  val isTafsir = item.name().contains("تفسير") ||
+    item.name().contains("tafs", ignoreCase = true) ||
+    subtitle.contains("تفسير")
+
+  Row(
+    verticalAlignment = Alignment.CenterVertically,
+    modifier = Modifier
+      .fillMaxWidth()
+      .clickable(enabled = !isDownloading) {
+        if (!item.exists() || item.needsUpgrade()) {
+          onDownloadClick()
+        }
+      }
+      .padding(horizontal = 14.dp, vertical = 12.dp)
+  ) {
+    Box(
+      contentAlignment = Alignment.Center,
+      modifier = Modifier
+        .size(42.dp)
+        .clip(RoundedCornerShape(13.dp))
+        .background(badgeBg)
+    ) {
+      if (isTafsir) {
+        Icon(
+          imageVector = QuranIcons.MenuBook,
+          contentDescription = null,
+          tint = emerald,
+          modifier = Modifier.size(21.dp)
+        )
+      } else {
+        Icon(
+          painter = painterResource(R.drawable.ic_settings_translation),
+          contentDescription = null,
+          tint = emerald,
+          modifier = Modifier.size(21.dp)
+        )
+      }
+    }
+
+    Spacer(modifier = Modifier.width(12.dp))
+
+    Column(modifier = Modifier.weight(1f)) {
+      Text(
+        text = item.name(),
+        fontSize = 15.sp,
+        fontWeight = FontWeight.SemiBold,
+        color = titleColor,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis
+      )
+      if (subtitle.isNotEmpty()) {
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+          text = subtitle,
+          fontSize = 12.5.sp,
+          color = if (item.exists() && item.needsUpgrade()) emerald else subtitleColor,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis
+        )
+      }
+    }
+
+    Spacer(modifier = Modifier.width(10.dp))
+
+    when {
+      isDownloading -> {
+        Box(
+          contentAlignment = Alignment.Center,
+          modifier = Modifier
+            .size(36.dp)
+            .clip(CircleShape)
+            .background(badgeBg)
+        ) {
+          CircularProgressIndicator(
+            color = emerald,
+            strokeWidth = 2.2.dp,
+            modifier = Modifier.size(18.dp)
+          )
+        }
+      }
+
+      item.exists() && item.needsUpgrade() -> {
+        Surface(
+          shape = RoundedCornerShape(999.dp),
+          color = emerald,
+          modifier = Modifier.clickable(onClick = onDownloadClick)
+        ) {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+          ) {
+            Icon(
+              painter = painterResource(DownloadR.drawable.ic_download),
+              contentDescription = null,
+              tint = Color.White,
+              modifier = Modifier.size(15.dp)
+            )
+            Spacer(modifier = Modifier.width(5.dp))
+            Text(
+              text = if (isRtl) "تحديث" else "Update",
+              color = Color.White,
+              fontSize = 12.sp,
+              fontWeight = FontWeight.Bold
+            )
+          }
+        }
+      }
+
+      item.exists() -> {
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+          Surface(
+            shape = RoundedCornerShape(999.dp),
+            color = badgeBg
+          ) {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+            ) {
+              Icon(
+                imageVector = QuranIcons.Check,
+                contentDescription = null,
+                tint = emerald,
+                modifier = Modifier.size(14.dp)
+              )
+              Spacer(modifier = Modifier.width(4.dp))
+              Text(
+                text = if (isRtl) "محمّل" else "Saved",
+                color = emerald,
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.Bold
+              )
+            }
+          }
+          Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+              .size(32.dp)
+              .clip(CircleShape)
+              .background(dangerBg)
+              .clickable(onClick = onDeleteClick)
+          ) {
+            Icon(
+              imageVector = QuranIcons.Close,
+              contentDescription = null,
+              tint = dangerRed,
+              modifier = Modifier.size(16.dp)
+            )
+          }
+        }
+      }
+
+      else -> {
+        Surface(
+          shape = RoundedCornerShape(999.dp),
+          color = badgeBg,
+          modifier = Modifier.clickable(onClick = onDownloadClick)
+        ) {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
+          ) {
+            Icon(
+              painter = painterResource(DownloadR.drawable.ic_download),
+              contentDescription = null,
+              tint = emerald,
+              modifier = Modifier.size(15.dp)
+            )
+            Spacer(modifier = Modifier.width(5.dp))
+            Text(
+              text = if (isRtl) "تحميل" else "Get",
+              color = emerald,
+              fontSize = 12.sp,
+              fontWeight = FontWeight.Bold
+            )
+          }
+        }
+      }
+    }
   }
 }
