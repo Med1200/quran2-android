@@ -130,8 +130,15 @@ fun QuranPage(
             highlightAyah.ayahHighlights.any { it.lineId == lineId }
           }
           val wordLetterColor = if (isNightMode) Color(0xFF5EE5A3) else Color(0xFF16A34A)
+          val allahLetterColor = if (isNightMode) Color(0xFFF87171) else Color(0xFFDC2626)
           highlights.forEach { highlightAyah ->
-            if (highlightAyah.highlightType == HighlightType.AUDIO_WORD) {
+            if (highlightAyah.highlightType == HighlightType.AUDIO_WORD ||
+                highlightAyah.highlightType == HighlightType.ALLAH_WORD) {
+              val tintColor = if (highlightAyah.highlightType == HighlightType.ALLAH_WORD) {
+                allahLetterColor
+              } else {
+                wordLetterColor
+              }
               highlightAyah.ayahHighlights
                 .filter { it.lineId == lineId }
                 .forEach { wordHighlight ->
@@ -141,7 +148,7 @@ fun QuranPage(
                     left = wordHighlight.left,
                     right = wordHighlight.right,
                     lineRatio = ratio,
-                    letterColor = wordLetterColor
+                    letterColor = tintColor
                   )
                 }
             } else {
@@ -149,6 +156,7 @@ fun QuranPage(
                 HighlightType.SELECTION -> Color(0xDC, 0xDC, 0xE2, 0x80)
                 HighlightType.AUDIO -> Color(0xDC, 0xDC, 0xE2, 0x26)
                 HighlightType.AUDIO_WORD -> wordLetterColor
+                HighlightType.ALLAH_WORD -> allahLetterColor
                 HighlightType.BOOKMARK -> Color(0xD1, 0xD5, 0xDB, 0x55)
               }
 

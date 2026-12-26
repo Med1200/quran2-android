@@ -1,5 +1,5 @@
 package com.quran.labs.androidquran.extra.feature.linebyline.model
 
 enum class HighlightType {
-  SELECTION, AUDIO, AUDIO_WORD, BOOKMARK
+  SELECTION, AUDIO, AUDIO_WORD, BOOKMARK, ALLAH_WORD
 }

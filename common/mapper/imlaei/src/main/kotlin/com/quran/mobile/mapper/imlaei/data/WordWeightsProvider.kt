@@ -48,7 +48,42 @@ class WordWeightsProvider @Inject constructor(
     }
   }
 
+  @Volatile
+  private var allahSpansMap: SparseArray<FloatArray>? = null
+
+  private fun ensureAllahLoaded(): SparseArray<FloatArray> {
+    allahSpansMap?.let { return it }
+    synchronized(this) {
+      allahSpansMap?.let { return it }
+      val map = SparseArray<FloatArray>(1850)
+      runCatching {
+        appContext.assets.open("allah_words.bin").use { raw ->
+          DataInputStream(BufferedInputStream(raw, 8192)).use { dis ->
+            val count = dis.readUnsignedShort()
+            for (i in 0 until count) {
+              val sura = dis.readUnsignedByte()
+              val ayah = dis.readUnsignedShort()
+              val nSpans = dis.readUnsignedByte()
+              val arr = FloatArray(nSpans * 2)
+              for (s in 0 until nSpans) {
+                arr[s * 2] = dis.readUnsignedShort() / 65535f
+                arr[s * 2 + 1] = dis.readUnsignedShort() / 65535f
+              }
+              map.put(sura * 1000 + ayah, arr)
+            }
+          }
+        }
+      }
+      allahSpansMap = map
+      return map
+    }
+  }
+
   fun weightsForAyah(sura: Int, ayah: Int): IntArray? {
     return ensureLoaded().get(sura * 1000 + ayah)
+  }
+
+  fun allahSpansForAyah(sura: Int, ayah: Int): FloatArray? {
+    return ensureAllahLoaded().get(sura * 1000 + ayah)
   }
 }

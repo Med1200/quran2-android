@@ -150,6 +150,10 @@ class QuranListAdapter(
           title.setTypeface(uthmaniTf, android.graphics.Typeface.NORMAL)
           title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 20.5f)
           title.includeFontPadding = true
+          title.text = com.quran.labs.androidquran.ui.util.AllahColorizer.colorize(
+            item.text,
+            com.quran.labs.androidquran.ui.util.AllahColorizer.redColor(context)
+          )
           if (isRtl) {
             metadata.setTypeface(uthmaniTf, android.graphics.Typeface.NORMAL)
             metadata.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14.5f)

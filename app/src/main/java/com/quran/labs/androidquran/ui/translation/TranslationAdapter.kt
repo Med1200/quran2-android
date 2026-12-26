@@ -329,6 +329,10 @@ internal class TranslationAdapter(
             }
           )
           str.setSpan(UthmaniSpan(context), 0, str.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+          com.quran.labs.androidquran.ui.util.AllahColorizer.colorize(
+            str,
+            com.quran.labs.androidquran.ui.util.AllahColorizer.redColor(context, isNightMode)
+          )
 
           text = str
           holder.text.setTextColor(arabicTextColor)

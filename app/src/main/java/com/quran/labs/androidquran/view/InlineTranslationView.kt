@@ -199,6 +199,13 @@ class InlineTranslationView @JvmOverloads constructor(
       )
     }
 
+    if (languageCode == "ar") {
+      com.quran.labs.androidquran.ui.util.AllahColorizer.colorize(
+        spannableStringBuilder,
+        com.quran.labs.androidquran.ui.util.AllahColorizer.redColor(context)
+      )
+    }
+
     return metadata.footnoteCognizantText(
       spannableStringBuilder,
       listOf(),

@@ -373,11 +373,127 @@ class QuranLineByLinePresenter @Inject constructor(
 
       val audioAyahHighlights = HighlightAyah(HighlightType.AUDIO, audioHighlight, wordHighlights.isEmpty())
       val audioWordHighlights = HighlightAyah(HighlightType.AUDIO_WORD, wordHighlights, true)
+      val allahHighlights = HighlightAyah(
+        HighlightType.ALLAH_WORD,
+        getOrComputeAllahHighlights(pageDetails),
+        shouldScroll = false
+      )
 
-      (bookmarkHighlights + selectedHighlights + audioAyahHighlights + audioWordHighlights)
+      (bookmarkHighlights + selectedHighlights + audioAyahHighlights + audioWordHighlights + allahHighlights)
         .filter { it.ayahHighlights.isNotEmpty() }
         .toImmutableList()
     }
+  }
+
+  @Volatile
+  private var cachedAllahHighlights: List<AyahHighlight>? = null
+
+  private fun getOrComputeAllahHighlights(pageDetails: PageDetails): List<AyahHighlight> {
+    cachedAllahHighlights?.let { return it }
+    val allBounds = pageDetails.ayahBounds
+    if (allBounds.isEmpty()) return emptyList()
+
+    val result = mutableListOf<AyahHighlight>()
+    val byAyah = allBounds.groupBy { it.sura * 1000 + it.ayah }
+    for ((key, segments) in byAyah) {
+      val sura = key / 1000
+      val ayah = key % 1000
+      val spans = wordWeightsProvider.allahSpansForAyah(sura, ayah) ?: continue
+      if (spans.isEmpty()) continue
+      val sorted = segments.sortedBy { it.lineId }
+      val marker = pageDetails.ayahMarkers.firstOrNull { it.sura == sura && it.ayah == ayah }
+      val cleanSegments = sorted.mapIndexed { idx, seg ->
+        if (idx == sorted.lastIndex && marker != null && marker.lineId == seg.lineId) {
+          val markerRightEdge = (marker.centerX + 0.034f).coerceAtMost(seg.right - 0.02f)
+          if (markerRightEdge > seg.left && markerRightEdge < seg.right - 0.015f) {
+            seg.copy(left = markerRightEdge)
+          } else {
+            seg
+          }
+        } else {
+          seg
+        }
+      }
+      val totalLen = cleanSegments.sumOf { (it.right - it.left).coerceAtLeast(0f).toDouble() }.toFloat()
+      if (totalLen <= 0.001f) continue
+
+      fun snapFracDist(idealDist: Float, maxRadius: Float): Float {
+        var accum = 0f
+        for (seg in cleanSegments) {
+          val segLen = (seg.right - seg.left).coerceAtLeast(0f)
+          if (idealDist <= accum + segLen || seg === cleanSegments.last()) {
+            val localOffset = (idealDist - accum).coerceIn(0f, segLen)
+            val profile = pageDetails.lineInkProfiles[seg.lineId] ?: return idealDist
+            if (profile.isEmpty()) return idealDist
+
+            val idealX = (seg.right - localOffset).coerceIn(seg.left, seg.right)
+            val searchRadius = maxRadius.coerceAtMost(segLen * 0.40f)
+            val minX = (idealX - searchRadius).coerceAtLeast(seg.left + 0.002f)
+            val maxX = (idealX + searchRadius).coerceAtMost(seg.right - 0.002f)
+            if (minX >= maxX) return idealDist
+
+            val bins = profile.size
+            val minBin = (minX * bins).toInt().coerceIn(0, bins - 1)
+            val maxBin = (maxX * bins).toInt().coerceIn(0, bins - 1)
+            val idealBin = (idealX * bins).toInt().coerceIn(minBin, maxBin)
+
+            var bestBin = idealBin
+            var bestScore = Float.MAX_VALUE
+            val span = (maxBin - minBin).coerceAtLeast(1).toFloat()
+            for (b in minBin..maxBin) {
+              val distNorm = kotlin.math.abs(b - idealBin) / span
+              val score = profile[b] + distNorm * 0.20f
+              if (score < bestScore) {
+                bestScore = score
+                bestBin = b
+              }
+            }
+            val snappedX = (bestBin + 0.5f) / bins.toFloat()
+            return (accum + (seg.right - snappedX)).coerceIn(0f, totalLen)
+          }
+          accum += segLen
+        }
+        return idealDist
+      }
+
+      var sIdx = 0
+      while (sIdx + 1 < spans.size) {
+        val startFrac = spans[sIdx]
+        val endFrac = spans[sIdx + 1]
+        val idealStart = totalLen * startFrac
+        val idealEnd = totalLen * endFrac
+        val wordLen = (idealEnd - idealStart).coerceAtLeast(0.018f)
+        val snapRadius = (wordLen * 0.36f).coerceIn(0.008f, 0.042f)
+
+        val snappedStart = if (startFrac <= 0.002f) 0f else snapFracDist(idealStart, snapRadius)
+        val snappedEnd = if (endFrac >= 0.998f) totalLen else snapFracDist(idealEnd, snapRadius)
+        val (startDist, endDist) = if (snappedEnd > snappedStart + 0.006f) {
+          snappedStart to snappedEnd
+        } else {
+          idealStart to idealEnd
+        }
+
+        var accum = 0f
+        for (seg in cleanSegments) {
+          val segLen = (seg.right - seg.left).coerceAtLeast(0f)
+          val segStart = accum
+          val segEnd = accum + segLen
+          val overlapStart = maxOf(startDist, segStart)
+          val overlapEnd = minOf(endDist, segEnd)
+          if (overlapEnd > overlapStart + 0.002f) {
+            val wordRight = (seg.right - (overlapStart - segStart)).coerceIn(seg.left, seg.right)
+            val wordLeft = (seg.right - (overlapEnd - segStart)).coerceIn(seg.left, wordRight)
+            if (wordRight > wordLeft + 0.002f) {
+              result.add(seg.copy(left = wordLeft, right = wordRight))
+            }
+          }
+          accum = segEnd
+        }
+        sIdx += 2
+      }
+    }
+    cachedAllahHighlights = result
+    return result
   }
 
   private fun estimateWordHighlights(
