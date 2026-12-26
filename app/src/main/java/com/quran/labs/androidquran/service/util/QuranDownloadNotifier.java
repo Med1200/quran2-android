@@ -81,4 +81,5 @@ public interface QuranDownloadNotifier {
   Intent notifyError(int errorCode, boolean isFatal, String filename, NotificationDetails details);
   void notifyDownloadStarting();
   void stopForeground();
+  default void setSilent(boolean silent) {}
 }

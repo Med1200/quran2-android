@@ -186,10 +186,13 @@ class QuranDownloadService : Service(), ZipListener<NotificationDetails> {
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
     if (intent != null) {
-      // if it's a download, it wants to be a foreground service.
-      // quickly start as foreground before actually enqueueing the request.
+      // if it's a download, start foreground unless explicitly requested as silent background download.
       if (ACTION_DOWNLOAD_URL == intent.action) {
-        notifier.notifyDownloadStarting()
+        val silent = intent.getBooleanExtra(EXTRA_SILENT_BACKGROUND, false)
+        notifier.setSilent(silent)
+        if (!silent) {
+          notifier.notifyDownloadStarting()
+        }
       }
 
       handleOnStartCommand(intent, startId)
@@ -217,6 +220,8 @@ class QuranDownloadService : Service(), ZipListener<NotificationDetails> {
 
   private fun onHandleIntent(intent: Intent) {
     if (ACTION_DOWNLOAD_URL == intent.action) {
+      val silent = intent.getBooleanExtra(EXTRA_SILENT_BACKGROUND, false)
+      notifier.setSilent(silent)
       val url = intent.getStringExtra(EXTRA_URL)
       val key = intent.getStringExtra(EXTRA_DOWNLOAD_KEY)
       val type = intent.getIntExtra(EXTRA_DOWNLOAD_TYPE, 0)
@@ -642,6 +647,7 @@ class QuranDownloadService : Service(), ZipListener<NotificationDetails> {
     const val EXTRA_DOWNLOAD_TYPE: String = "downloadType"
     const val EXTRA_OUTPUT_FILE_NAME: String = "outputFileName"
     const val EXTRA_METADATA: String = "metadata"
+    const val EXTRA_SILENT_BACKGROUND: String = "silentBackground"
 
     // extras for range downloads
     const val EXTRA_START_VERSE: String = "startVerse"

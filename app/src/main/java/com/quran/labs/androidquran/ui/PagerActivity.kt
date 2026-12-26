@@ -460,7 +460,7 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     overlay = findViewById(R.id.overlay)
 
     ViewCompat.setOnApplyWindowInsetsListener(toolBarArea) { view, windowInsets ->
-      val insets = windowInsets.getInsets(
+      val insets = windowInsets.getInsetsIgnoringVisibility(
         WindowInsetsCompat.Type.statusBars() or
             WindowInsetsCompat.Type.displayCutout() or
             WindowInsetsCompat.Type.navigationBars()
@@ -1104,6 +1104,7 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
         destination.absolutePath, notificationTitle, AUDIO_DOWNLOAD_KEY,
         downloadType
       )
+      intent.putExtra(QuranDownloadService.EXTRA_SILENT_BACKGROUND, true)
       Timber.d("starting service to download ayah position file")
       startService(intent)
 
@@ -1130,16 +1131,9 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
         QuranDownloadService.EXTRA_OUTPUT_FILE_NAME,
         QuranDataProvider.QURAN_ARABIC_DATABASE + extension
       )
+      intent.putExtra(QuranDownloadService.EXTRA_SILENT_BACKGROUND, true)
       Timber.d("starting service to download arabic database")
       startService(intent)
-    }
-
-    if (downloadType != QuranDownloadService.DOWNLOAD_TYPE_AUDIO) {
-      // if audio is playing, just show a status notification
-      makeText(
-        this, com.quran.mobile.common.download.R.string.downloading,
-        Toast.LENGTH_SHORT
-      ).show()
     }
   }
 
@@ -1747,42 +1741,14 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
   }
 
   override fun handleRequiredDownload(downloadIntent: Intent?) {
-    var needsPermission = needsPermissionToDownloadOver3g
-    if (needsPermission) {
-      if (QuranUtils.isOnWifiNetwork(this)) {
-        Timber.d("on wifi, don't need permission for download...")
-        needsPermission = false
-      }
-    }
-
-    if (needsPermission) {
-      downloadInfoStreams.requestDownloadNetworkPermission()
-    } else if (!havePostNotificationPermission(this)) {
-      if (canRequestPostNotificationPermission(this)) {
-        promptDialog = buildPostPermissionDialog(
-          this,
-          {
-            promptDialog = null
-            requestPermissionLauncher!!.launch(Manifest.permission.POST_NOTIFICATIONS)
-          }, {
-            proceedWithDownload(downloadIntent)
-            promptDialog = null
-          })
-        promptDialog!!.show()
-      } else {
-        requestPermissionLauncher!!.launch(Manifest.permission.POST_NOTIFICATIONS)
-      }
-    } else {
-      proceedWithDownload(downloadIntent)
-    }
+    needsPermissionToDownloadOver3g = false
+    proceedWithDownload(downloadIntent)
   }
 
   override fun proceedWithDownload(downloadIntent: Intent?) {
-    if (isActionBarHidden) {
-      toggleActionBar()
-    }
+    downloadIntent?.putExtra(QuranDownloadService.EXTRA_SILENT_BACKGROUND, true)
     downloadInfoStreams.downloadRequested()
-    Timber.d("starting service in handleRequiredDownload")
+    Timber.d("starting silent background download service")
     startService(downloadIntent)
   }
 

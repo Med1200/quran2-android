@@ -37,6 +37,12 @@ public class QuranDownloadNotifierImpl implements QuranDownloadNotifier {
   private int lastProgress;
   private int lastMaximum;
   private boolean isForeground;
+  private volatile boolean silent;
+
+  @Override
+  public void setSilent(boolean silent) {
+    this.silent = silent;
+  }
 
   public QuranDownloadNotifierImpl(Context context, Service service, DownloadInfoStreams downloadInfoStreams) {
     appContext = context.getApplicationContext();
@@ -262,6 +268,9 @@ public class QuranDownloadNotifierImpl implements QuranDownloadNotifier {
 
   @Override
   public void notifyDownloadStarting(){
+    if (silent) {
+      return;
+    }
     String title = appContext.getString(com.quran.mobile.common.download.R.string.downloading);
     notificationManager.cancel(DOWNLOADING_ERROR_NOTIFICATION);
 
@@ -290,6 +299,9 @@ public class QuranDownloadNotifierImpl implements QuranDownloadNotifier {
   private void showNotification(String titleString,
       String statusString, int notificationId, boolean isOnGoing,
       int maximum, int progress, boolean isIndeterminate, boolean shouldForeground) {
+    if (silent) {
+      return;
+    }
     NotificationCompat.Builder builder =
         new NotificationCompat.Builder(appContext, NOTIFICATION_CHANNEL_ID);
     builder.setSmallIcon(R.drawable.ic_notification)

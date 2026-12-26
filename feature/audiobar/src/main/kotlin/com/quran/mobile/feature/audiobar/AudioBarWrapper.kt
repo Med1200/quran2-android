@@ -3,13 +3,14 @@ package com.quran.mobile.feature.audiobar
 import android.content.Context
 import android.util.AttributeSet
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -47,6 +48,7 @@ class AudioBarWrapper @JvmOverloads constructor(
     (context as? AudioBarInjector)?.inject(this)
   }
 
+  @OptIn(ExperimentalLayoutApi::class)
   @Composable
   override fun Content() {
     QuranTheme {
@@ -58,7 +60,7 @@ class AudioBarWrapper @JvmOverloads constructor(
       }
       val eventListeners = remember(audioBarPresenter) { audioBarPresenter.eventListeners() }
       val currentState = flow.collectAsState().value
-      val insetsPadding = WindowInsets.navigationBars.add(WindowInsets.displayCutout)
+      val insetsPadding = WindowInsets.navigationBarsIgnoringVisibility.add(WindowInsets.displayCutout)
         .only(WindowInsetsSides.Horizontal.plus(WindowInsetsSides.Bottom))
         .asPaddingValues()
 
