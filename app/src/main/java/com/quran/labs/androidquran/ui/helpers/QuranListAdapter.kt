@@ -144,6 +144,8 @@ class QuranListAdapter(
 
       val density = context.resources.displayMetrics.density
       val uthmaniTf = com.quran.labs.androidquran.ui.util.TypefaceManager.getUthmaniTypeface(context)
+      val ornateTf = com.quran.labs.androidquran.ui.util.TypefaceManager.getOrnateTypeface(context)
+      val ornateBoldTf = com.quran.labs.androidquran.ui.util.TypefaceManager.getOrnateBoldTypeface(context)
       val isRtl = QuranUtils.isRtl()
       when {
         item.juzType != null -> {
@@ -155,8 +157,8 @@ class QuranListAdapter(
             com.quran.labs.androidquran.ui.util.AllahColorizer.redColor(context)
           )
           if (isRtl) {
-            metadata.setTypeface(uthmaniTf, android.graphics.Typeface.NORMAL)
-            metadata.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14.5f)
+            metadata.setTypeface(ornateTf, android.graphics.Typeface.NORMAL)
+            metadata.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15f)
           } else {
             metadata.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.NORMAL)
             metadata.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12.5f)
@@ -171,12 +173,21 @@ class QuranListAdapter(
           number.visibility = View.GONE
           pageNumber.setBackgroundResource(R.drawable.bg_verse_badge)
           pageNumber.setTextColor(ContextCompat.getColor(context, R.color.title_color))
+          if (isRtl) {
+            pageNumber.setTypeface(ornateBoldTf, android.graphics.Typeface.NORMAL)
+          }
         }
         item.imageResource == null -> {
           number.visibility = View.VISIBLE
           image.visibility = View.GONE
-          metadata.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.NORMAL)
-          metadata.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12.5f)
+          if (isRtl) {
+            number.setTypeface(ornateBoldTf, android.graphics.Typeface.NORMAL)
+            metadata.setTypeface(ornateTf, android.graphics.Typeface.NORMAL)
+            metadata.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15f)
+          } else {
+            metadata.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.NORMAL)
+            metadata.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12.5f)
+          }
           val baseMeta = item.metadata?.replace(" - ", " • ") ?: ""
           if (item.page > 0 && baseMeta.isNotEmpty()) {
             metadata.text = if (isRtl) {
@@ -200,8 +211,14 @@ class QuranListAdapter(
         }
         else -> {
           // Bookmarks & Recent Pages: match Quran Index card formatting
-          metadata.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.NORMAL)
-          metadata.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12.5f)
+          if (isRtl) {
+            metadata.setTypeface(ornateTf, android.graphics.Typeface.NORMAL)
+            metadata.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15f)
+            pageNumber.setTypeface(ornateBoldTf, android.graphics.Typeface.NORMAL)
+          } else {
+            metadata.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.NORMAL)
+            metadata.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12.5f)
+          }
           val tf = com.quran.labs.androidquran.ui.util.SuraCalligraphyUtil.typeface(context)
           if (!item.isAyahBookmark && tf != null && item.sura in 1..114) {
             title.setTypeface(tf, android.graphics.Typeface.NORMAL)
@@ -276,9 +293,10 @@ class QuranListAdapter(
     holder.title.text = item.text
     if (item.isHeader) {
       if (QuranUtils.isRtl()) {
-        val uthmaniTf = com.quran.labs.androidquran.ui.util.TypefaceManager.getUthmaniTypeface(context)
-        holder.title.setTypeface(uthmaniTf, android.graphics.Typeface.NORMAL)
+        val ornateBoldTf = com.quran.labs.androidquran.ui.util.TypefaceManager.getOrnateBoldTypeface(context)
+        holder.title.setTypeface(ornateBoldTf, android.graphics.Typeface.NORMAL)
         holder.title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 18.5f)
+        holder.pageNumber.setTypeface(ornateBoldTf, android.graphics.Typeface.NORMAL)
       } else {
         holder.title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD, android.graphics.Typeface.BOLD)
         holder.title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15f)

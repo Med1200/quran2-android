@@ -35,6 +35,7 @@ object KfgqpcMushafRepository {
   private val typefaceCache = ConcurrentHashMap<String, Typeface>()
   private val fontFamilyCache = ConcurrentHashMap<String, FontFamily>()
   private var suraTitleTypeface: Typeface? = null
+  private var ornateBoldFontFamily: FontFamily? = null
 
   private val DIACRITICS_REGEX =
     Regex("[\\u0610-\\u061A\\u064B-\\u065F\\u0670\\u06D6-\\u06ED\\u0640\\u0653-\\u0655\\u06E5\\u06E6]")
@@ -81,6 +82,14 @@ object KfgqpcMushafRepository {
 
   fun getSuraTitleFontFamily(context: Context): FontFamily? {
     return getSuraTitleTypeface(context)?.let { FontFamily(it) }
+  }
+
+  fun getOrnateBoldFontFamily(context: Context): FontFamily {
+    return ornateBoldFontFamily ?: runCatching {
+      FontFamily(Typeface.createFromAsset(context.applicationContext.assets, "aref_ruqaa_bold.ttf"))
+    }.getOrElse {
+      getFontFamily(context, "hafs")
+    }.also { ornateBoldFontFamily = it }
   }
 
   fun suraCalligraphyGlyph(sura: Int): String {

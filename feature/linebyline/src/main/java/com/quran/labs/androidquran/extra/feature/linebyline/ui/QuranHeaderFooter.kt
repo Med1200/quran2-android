@@ -8,9 +8,11 @@ import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
@@ -22,6 +24,10 @@ fun QuranHeaderFooter(
   right: String,
   color: Color,
   modifier: Modifier = Modifier,
+  leftFontFamily: FontFamily? = null,
+  rightFontFamily: FontFamily? = null,
+  leftFontScale: Float = 1f,
+  rightFontScale: Float = 1f,
 ) {
   // always render the footer as LTR, otherwise, the page number will be rendered
   // on the wrong side of the page for RTL due to Row being smart and flipping the
@@ -31,12 +37,22 @@ fun QuranHeaderFooter(
   // the juz' number and sura name.
   CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
     BoxWithConstraints {
-      val fontSize = (min(this.maxWidth, 480.dp) * 0.0345f).value.sp
-      Row(modifier = modifier.padding(vertical = 2.dp)) {
-        val textStyle = MaterialTheme.typography.subtitle2.copy(fontSize = fontSize)
-        Text(left, style = textStyle, color = color)
+      val baseSp = (min(this.maxWidth, 480.dp) * 0.0345f).value
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier.padding(vertical = 2.dp)
+      ) {
+        val leftStyle = MaterialTheme.typography.subtitle2.copy(
+          fontSize = (baseSp * leftFontScale).sp,
+          fontFamily = leftFontFamily ?: MaterialTheme.typography.subtitle2.fontFamily
+        )
+        val rightStyle = MaterialTheme.typography.subtitle2.copy(
+          fontSize = (baseSp * rightFontScale).sp,
+          fontFamily = rightFontFamily ?: MaterialTheme.typography.subtitle2.fontFamily
+        )
+        Text(left, style = leftStyle, color = color)
         Spacer(modifier = Modifier.weight(1f, true))
-        Text(right, style = textStyle, color = color)
+        Text(right, style = rightStyle, color = color)
       }
     }
   }

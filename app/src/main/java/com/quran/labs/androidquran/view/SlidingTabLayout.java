@@ -328,7 +328,13 @@ public class SlidingTabLayout extends HorizontalScrollView {
       if (view instanceof TextView) {
         TextView tv = (TextView) view;
         tv.setTextColor(isSelected ? mSelectedTabColor : mUnselectedTabColor);
-        tv.setTypeface(isSelected ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+        if (com.quran.labs.androidquran.util.QuranUtils.isRtl()) {
+          tv.setTypeface(isSelected
+              ? com.quran.labs.androidquran.ui.util.TypefaceManager.getOrnateBoldTypeface(getContext())
+              : com.quran.labs.androidquran.ui.util.TypefaceManager.getOrnateTypeface(getContext()));
+        } else {
+          tv.setTypeface(isSelected ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+        }
       }
     }
   }

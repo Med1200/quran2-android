@@ -152,6 +152,20 @@ class QuranActivity : AppCompatActivity(),
     if (isRtl) {
       ab?.title = "القرآن الكريم"
       ab?.subtitle = "فهرس السور والأجزاء"
+      val ornateBold = com.quran.labs.androidquran.ui.util.TypefaceManager.getOrnateBoldTypeface(this)
+      val ornateReg = com.quran.labs.androidquran.ui.util.TypefaceManager.getOrnateTypeface(this)
+      for (i in 0 until tb.childCount) {
+        val child = tb.getChildAt(i)
+        if (child is TextView) {
+          if (child.text == "القرآن الكريم") {
+            child.typeface = ornateBold
+            child.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 22f)
+          } else if (child.text == "فهرس السور والأجزاء") {
+            child.typeface = ornateReg
+            child.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15.5f)
+          }
+        }
+      }
     } else {
       ab?.setTitle(R.string.app_name)
     }
@@ -211,8 +225,18 @@ class QuranActivity : AppCompatActivity(),
             val suraNum = quranDisplayData.safelyGetSuraOnPage(latestPage)
             val ayahNum = quranInfo.getFirstAyahOnPage(latestPage)
             val juzNum = quranInfo.getJuzFromPage(latestPage)
-            heading.text = if (QuranUtils.isRtl()) "قرأت مؤخرًا" else getString(R.string.recent_pages)
+            val isArabicRtl = QuranUtils.isRtl()
+            val ornateReg = com.quran.labs.androidquran.ui.util.TypefaceManager.getOrnateTypeface(this)
+            val ornateBold = com.quran.labs.androidquran.ui.util.TypefaceManager.getOrnateBoldTypeface(this)
+            heading.text = if (isArabicRtl) "قرأت مؤخرًا" else getString(R.string.recent_pages)
+            if (isArabicRtl) {
+              heading.typeface = ornateBold
+              heading.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16.5f)
+            }
             badge.text = "${QuranUtils.getLocalizedNumber(suraNum)}:${QuranUtils.getLocalizedNumber(ayahNum)}"
+            if (isArabicRtl) {
+              badge.typeface = ornateBold
+            }
             val tf = com.quran.labs.androidquran.ui.util.SuraCalligraphyUtil.typeface(this)
             if (tf != null && suraNum in 1..114) {
               suraTv.typeface = tf
@@ -222,7 +246,9 @@ class QuranActivity : AppCompatActivity(),
             } else {
               suraTv.text = quranDisplayData.getSuraName(this, suraNum, true)
             }
-            pageTv.text = if (QuranUtils.isRtl()) {
+            pageTv.text = if (isArabicRtl) {
+              pageTv.typeface = ornateReg
+              pageTv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15f)
               "صفحة ${QuranUtils.getLocalizedNumber(latestPage)} • الجزء ${QuranUtils.getLocalizedNumber(juzNum)}"
             } else {
               quranDisplayData.getPageSubtitle(this, latestPage)

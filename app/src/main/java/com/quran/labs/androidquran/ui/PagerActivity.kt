@@ -1479,6 +1479,9 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     } else {
       ""
     }
+    if (QuranUtils.isRtl()) {
+      topPageMetadata.typeface = com.quran.labs.androidquran.ui.util.TypefaceManager.getOrnateTypeface(this)
+    }
     topPageMetadata.text = baseMeta + ayahSuffix
   }
 

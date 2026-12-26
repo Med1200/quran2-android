@@ -135,6 +135,8 @@ fun KfgqpcMushafPage(
 
   val fontFamily = remember(editionId) { KfgqpcMushafRepository.getFontFamily(context, editionId) }
   val suraTitleTypeface = remember { KfgqpcMushafRepository.getSuraTitleTypeface(context) }
+  val suraTitleFont = remember { KfgqpcMushafRepository.getSuraTitleFontFamily(context) }
+  val ornateBoldFont = remember { KfgqpcMushafRepository.getOrnateBoldFontFamily(context) }
 
   val verses = produceState<List<KfgqpcVerse>>(initialValue = emptyList(), key1 = editionId, key2 = page) {
     value = withContext(Dispatchers.IO) {
@@ -239,10 +241,20 @@ fun KfgqpcMushafPage(
     ) {
       // Top Mushaf Header (always fixed & protected)
       if (displaySettings.showHeaderFooter) {
+        val headerSuraNum = verses.firstOrNull()?.sura ?: -1
+        val useCalligraphy = suraTitleFont != null && headerSuraNum in 1..114
         QuranHeaderFooter(
           left = displayText.juzAreaText,
-          right = displayText.suraText,
+          right = if (useCalligraphy) {
+            KfgqpcMushafRepository.suraCalligraphyGlyph(headerSuraNum)
+          } else {
+            displayText.suraText
+          },
           color = headerFooterColor,
+          leftFontFamily = ornateBoldFont,
+          rightFontFamily = if (useCalligraphy) suraTitleFont else ornateBoldFont,
+          leftFontScale = 1.15f,
+          rightFontScale = if (useCalligraphy) 1.55f else 1.15f,
           modifier = Modifier.padding(horizontal = 14.dp, vertical = 2.dp)
         )
       }
@@ -518,6 +530,10 @@ fun KfgqpcMushafPage(
           left = leftText,
           right = rightText,
           color = headerFooterColor,
+          leftFontFamily = ornateBoldFont,
+          rightFontFamily = ornateBoldFont,
+          leftFontScale = 1.15f,
+          rightFontScale = 1.15f,
           modifier = Modifier.padding(horizontal = 14.dp, vertical = 2.dp)
         )
       }

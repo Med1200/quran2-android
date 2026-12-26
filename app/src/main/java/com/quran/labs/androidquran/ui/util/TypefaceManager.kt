@@ -15,6 +15,8 @@ object TypefaceManager {
   private var arabicTafseerTypeface: Typeface? = null
   private var arabicHeaderFooterTypeface: Typeface? = null
   private var dyslexicTypeface: Typeface? = null
+  private var ornateTypeface: Typeface? = null
+  private var ornateBoldTypeface: Typeface? = null
 
   @JvmStatic
   fun getUthmaniTypeface(context: Context): Typeface {
@@ -35,6 +37,24 @@ object TypefaceManager {
     }
   }
 
+  @JvmStatic
+  fun getOrnateTypeface(context: Context): Typeface {
+    return ornateTypeface ?: runCatching {
+      Typeface.createFromAsset(context.applicationContext.assets, "aref_ruqaa_regular.ttf")
+    }.getOrElse {
+      getUthmaniTypeface(context)
+    }.also { ornateTypeface = it }
+  }
+
+  @JvmStatic
+  fun getOrnateBoldTypeface(context: Context): Typeface {
+    return ornateBoldTypeface ?: runCatching {
+      Typeface.createFromAsset(context.applicationContext.assets, "aref_ruqaa_bold.ttf")
+    }.getOrElse {
+      getOrnateTypeface(context)
+    }.also { ornateBoldTypeface = it }
+  }
+
   fun getTafseerTypeface(context: Context): Typeface {
     return arabicTafseerTypeface ?: run {
       val instance = Typeface.createFromAsset(context.assets, "kitab.ttf")
@@ -48,7 +68,7 @@ object TypefaceManager {
   }
 
   fun getHeaderFooterTypeface(context: Context): Typeface {
-    return arabicHeaderFooterTypeface ?: getUthmaniTypeface(context).also {
+    return arabicHeaderFooterTypeface ?: getOrnateBoldTypeface(context).also {
       arabicHeaderFooterTypeface = it
     }
   }
