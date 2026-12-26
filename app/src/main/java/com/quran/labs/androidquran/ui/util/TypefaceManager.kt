@@ -28,7 +28,7 @@ object TypefaceManager {
       val instance = runCatching {
         Typeface.createFromAsset(context.assets, fontName)
       }.getOrElse {
-        Typeface.createFromAsset(context.assets, "uthmanic_hafs_ver12.otf")
+        Typeface.DEFAULT
       }
       typeface = instance
       instance
@@ -44,18 +44,12 @@ object TypefaceManager {
   }
 
   fun getDyslexicTypeface(context: Context): Typeface {
-    return dyslexicTypeface ?: run {
-      val instance = Typeface.createFromAsset(context.assets, "OpenDyslexic.otf")
-      dyslexicTypeface = instance
-      instance
-    }
+    return dyslexicTypeface ?: Typeface.DEFAULT.also { dyslexicTypeface = it }
   }
 
   fun getHeaderFooterTypeface(context: Context): Typeface {
-    return arabicHeaderFooterTypeface ?: run {
-      val instance = Typeface.createFromAsset(context.assets, "UthmanTN1Ver10.otf")
-      arabicHeaderFooterTypeface = instance
-      instance
+    return arabicHeaderFooterTypeface ?: getUthmaniTypeface(context).also {
+      arabicHeaderFooterTypeface = it
     }
   }
 

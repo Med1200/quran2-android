@@ -118,10 +118,10 @@ internal fun GlowingMintFab(
 ) {
   Box(
     contentAlignment = Alignment.Center,
-    modifier = modifier.size(80.dp)
+    modifier = modifier.size(60.dp)
   ) {
     // Soft glowing mint-emerald outer halo
-    Canvas(modifier = Modifier.size(80.dp)) {
+    Canvas(modifier = Modifier.size(60.dp)) {
       drawCircle(
         brush = Brush.radialGradient(
           colors = listOf(
@@ -137,7 +137,7 @@ internal fun GlowingMintFab(
     Box(
       contentAlignment = Alignment.Center,
       modifier = Modifier
-        .size(64.dp)
+        .size(48.dp)
         .clip(CircleShape)
         .background(
           brush = Brush.linearGradient(
@@ -153,7 +153,7 @@ internal fun GlowingMintFab(
         imageVector = icon,
         contentDescription = null,
         tint = Color.White,
-        modifier = Modifier.size(34.dp)
+        modifier = Modifier.size(24.dp)
       )
     }
   }

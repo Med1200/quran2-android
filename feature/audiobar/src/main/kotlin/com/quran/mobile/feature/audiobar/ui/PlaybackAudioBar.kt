@@ -90,7 +90,7 @@ private fun ActivePlaybackDock(
 ) {
   CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
     Row(
-      verticalAlignment = Alignment.CenterVertically,
+      verticalAlignment = Alignment.Bottom,
       modifier = modifier.fillMaxWidth()
     ) {
       Column(

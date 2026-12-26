@@ -70,7 +70,7 @@ class AudioBarWrapper @JvmOverloads constructor(
           modifier = Modifier
             .fillMaxWidth()
             .padding(insetsPadding)
-            .padding(horizontal = 14.dp, vertical = 8.dp)
+            .padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 2.dp)
         ) {
           AudioBar(
             audioBarState = currentState,
@@ -96,7 +96,7 @@ class AudioBarWrapper @JvmOverloads constructor(
             modifier = Modifier
               .fillMaxWidth()
               .padding(insetsPadding)
-              .padding(horizontal = 14.dp, vertical = 8.dp)
+              .padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 3.dp)
           )
         }
       }
